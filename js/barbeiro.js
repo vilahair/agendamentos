@@ -8,7 +8,9 @@
 
   function renderTopbar(auth) {
     const ctrl = document.getElementById("topbarControls");
+    const dayCfg = getBarberDayConfig(state, barber, currentDay);
     ctrl.innerHTML = `
+      <span class="badge ${dayCfg.closed ? "danger" : "ok"}">${dayCfg.closed ? "Folga/Fechado" : `${dayCfg.openHour}–${dayCfg.closeHour}`}</span>
       <span class="badge gold">${barber.name}</span>
       ${auth?.mode === "supabase" ? `<button class="ghost" id="btnLogout">Sair</button>` : `<span class="badge">Modo local</span>`}
     `;
@@ -16,7 +18,13 @@
   }
 
   function renderTabs() {
-    const tabs = [["agenda", "Agenda"], ["encaixe", "Encaixe"], ["faturamento", "Faturamento"], ["logs", "Registros"]];
+    const tabs = [
+      ["agenda", "Agenda"],
+      ["encaixe", "Encaixe"],
+      ["horarios", "Horários e pausas"],
+      ["faturamento", "Faturamento"],
+      ["logs", "Registros"]
+    ];
     const nav = document.getElementById("tabsNav");
     nav.innerHTML = tabs.map(([k, l]) => `<button class="tab-btn ${k === activeTab ? "active" : ""}" data-tab="${k}">${l}</button>`).join("");
     nav.querySelectorAll("button").forEach(b => b.onclick = () => { activeTab = b.dataset.tab; render(); });
@@ -25,13 +33,14 @@
   function render() {
     renderTabs();
     const view = document.getElementById("appView");
+    const dayCfg = getBarberDayConfig(state, barber, currentDay);
 
     if (activeTab === "agenda") {
       const list = state.appointments.filter(a => a.date === currentDay && a.items.some(i => i.barberId === barber.id));
       view.innerHTML = `
         <div class="card">
           <h2>
-            <span>Agenda — ${barber.name}</span>
+            <span>Agenda — ${barber.name} <span class="badge ${dayCfg.closed ? "danger" : "ok"}" style="margin-left:6px;">${dayCfg.closed ? "Fechado neste dia" : `Atendimento: ${dayCfg.openHour}–${dayCfg.closeHour}`}</span></span>
             <div class="row">
               <button class="ghost" id="bPrev">Dia anterior</button>
               <input type="date" id="bDay" value="${currentDay}" />
@@ -90,6 +99,10 @@
         addLogEntry(state, { type: "agendamento", actor: "barbeiro", message: `${barber.name} fez encaixe: ${name} (${d} ${st}).`, barberIds: [barber.id] });
         persist("Encaixe registrado.");
       };
+    }
+
+    if (activeTab === "horarios") {
+      renderBarberScheduleEditor(view, state, barber, (msg) => persist(msg), `barbeiro:${barber.name}`);
     }
 
     if (activeTab === "faturamento") {
