@@ -15,13 +15,13 @@ window.FALLBACK_LOGO_SVG =
 
 window.WEEKDAY_KEYS = ["0", "1", "2", "3", "4", "5", "6"];
 window.WEEKDAY_LABELS = {
-  "0": "Domingo",
-  "1": "Segunda",
-  "2": "Terça",
-  "3": "Quarta",
-  "4": "Quinta",
-  "5": "Sexta",
-  "6": "Sábado",
+  0: "Domingo",
+  1: "Segunda",
+  2: "Terça",
+  3: "Quarta",
+  4: "Quinta",
+  5: "Sexta",
+  6: "Sábado",
 };
 
 window.buildDefaultWeekly = function (openHour = "09:00", closeHour = "19:00") {
@@ -145,7 +145,9 @@ window.shiftISO = (baseISO, deltaDays) => {
 window.getWeekdayKey = (dateStr) =>
   String(new Date((dateStr || window.todayISO()) + "T12:00:00").getDay());
 window.toMin = (hhmm) => {
-  const [h, m] = String(hhmm || "00:00").split(":").map(Number);
+  const [h, m] = String(hhmm || "00:00")
+    .split(":")
+    .map(Number);
   return (h || 0) * 60 + (m || 0);
 };
 window.fromMin = (min) =>
@@ -216,12 +218,9 @@ window.saveLocalState = function (st) {
 window.syncFromSupabase = async function (st, auth) {
   if (!window.sb || auth?.mode !== "supabase") return st;
 
-  const [barbersRes, servicesRes, pricingRes, apptsRes, logsRes] =
+  const [barbersRes, servicesRes, pricingRes, apptsRes, logsRes, profilesRes] =
     await Promise.all([
-      window.sb
-        .from("barbers")
-        .select("*")
-        .order("name", { ascending: true }),
+      window.sb.from("barbers").select("*").order("name", { ascending: true }),
       window.sb.from("services").select("*"),
       window.sb.from("pricing_state").select("*").limit(1),
       window.sb.from("appointments").select("*"),
@@ -230,6 +229,10 @@ window.syncFromSupabase = async function (st, auth) {
         .select("*")
         .order("created_at", { ascending: false })
         .limit(100),
+      window.sb
+        .from("profiles")
+        .select("id, role, full_name, whatsapp, dependents, created_at")
+        .order("created_at", { ascending: false }),
     ]);
 
   if (!barbersRes.error && Array.isArray(barbersRes.data)) {
@@ -260,7 +263,11 @@ window.syncFromSupabase = async function (st, auth) {
     }));
   }
 
-  if (!pricingRes.error && Array.isArray(pricingRes.data) && pricingRes.data[0]) {
+  if (
+    !pricingRes.error &&
+    Array.isArray(pricingRes.data) &&
+    pricingRes.data[0]
+  ) {
     const p = pricingRes.data[0];
     const data = p.state || p.data || p;
     st.pricing = {
@@ -296,7 +303,7 @@ window.syncFromSupabase = async function (st, auth) {
     st.logs = logsRes.data.map((l) => ({
       id: l.id,
       at: l.created_at || l.at || new Date().toISOString(),
-      type: l.type || "info",
+      type: l.log_type || l.type || "info",
       actor: l.actor || "sistema",
       message: l.message || "",
       barberIds: Array.isArray(l.barber_ids || l.barberIds)
@@ -305,6 +312,18 @@ window.syncFromSupabase = async function (st, auth) {
       clientId: l.client_id ?? l.clientId ?? null,
       appointmentId: l.appointment_id ?? l.appointmentId ?? null,
     }));
+  }
+
+  if (!profilesRes.error && Array.isArray(profilesRes.data)) {
+    st.clients = profilesRes.data
+      .filter((p) => (p.role || "cliente") === "cliente")
+      .map((p) => ({
+        id: p.id,
+        name: (p.full_name || "").trim() || "Cliente",
+        whatsapp: p.whatsapp || "",
+        dependents: Array.isArray(p.dependents) ? p.dependents : [],
+        createdAt: p.created_at,
+      }));
   }
 
   window.saveLocalState(st);
@@ -327,7 +346,7 @@ window.addLogEntry = function (st, entry) {
       .from("activity_logs")
       .insert({
         id: item.id,
-        type: item.type,
+        log_type: item.type,
         actor: item.actor,
         message: item.message,
         barber_ids: item.barberIds,
@@ -447,22 +466,28 @@ window.getFree15MinStarts = function (
     for (const it of a.items || []) {
       if (it.barberId === barberId) {
         const s = st.services.find((x) => x.id === it.serviceId);
-        if (s) busy.push(...window.getServiceIntervals(window.toMin(it.start), s));
+        if (s)
+          busy.push(...window.getServiceIntervals(window.toMin(it.start), s));
       }
     }
   }
   extra.forEach((it, i) => {
     if (i !== skipIdx && it.barberId === barberId && it.start) {
       const s = st.services.find((x) => x.id === it.serviceId);
-      if (s) busy.push(...window.getServiceIntervals(window.toMin(it.start), s));
+      if (s)
+        busy.push(...window.getServiceIntervals(window.toMin(it.start), s));
     }
   });
   const out = [];
   for (let t = openM; t < closeM; t += 15) {
     if (dateStr === now.date && t < now.minutes) continue;
     const segs = window.getServiceIntervals(t, srv);
-    if (segs[segs.length - 1][1] <= closeM && !window.intervalsOverlap(segs, busy))
+    if (
+      segs[segs.length - 1][1] <= closeM &&
+      !window.intervalsOverlap(segs, busy)
+    )
       out.push(window.fromMin(t));
   }
   return out;
 };
+```[cite: 6]
