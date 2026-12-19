@@ -21,6 +21,7 @@
       ["faturamento", "Faturamento"],
       ["servicos", "Serviços e reajustes"],
       ["equipe", "Equipe e horários"],
+      ["agendar_admin", "Marcar atendimento"],
       ["logs", `Registros (${state.logs.length})`]
     ];
     const nav = document.getElementById("tabsNav");
@@ -36,7 +37,7 @@
       view.innerHTML = `
         <div class="card">
           <h2>
-            <span>Agenda geral</span>
+            <span>Agenda dos barbeiros</span>
             <div class="row">
               <button class="ghost" id="aPrev">Dia anterior</button>
               <input type="date" id="aDay" value="${currentDay}" />
@@ -51,11 +52,8 @@
               return `
                 <div class="item-box">
                   <div class="row" style="justify-content:space-between; margin-bottom:8px;">
-                    <div>
-                      <strong>${b.name}</strong>
-                      <div class="muted tabular">${!b.active ? "Inativo" : cfg.closed ? "Folga / Fechado" : `${cfg.openHour}–${cfg.closeHour}`}</div>
-                    </div>
-                    <button class="ghost" style="min-height:32px; padding:4px 9px; font-size:0.78rem;" onclick="admNewFor('${b.id}')">+ Marcar</button>
+                    <strong>${b.name}</strong>
+                    <span class="badge tabular ${cfg.closed ? "danger" : "ok"}">${cfg.closed ? "Fechado" : `${cfg.openHour}–${cfg.closeHour}`}</span>
                   </div>
                   ${list.length ? list.map(a => `
                     <div class="item-box" style="margin-bottom:6px;">
@@ -77,10 +75,12 @@
       view.querySelector("#aPrev").onclick = () => { currentDay = shiftISO(currentDay, -1); render(); };
       view.querySelector("#aNext").onclick = () => { currentDay = shiftISO(currentDay, 1); render(); };
       view.querySelector("#aNewAppt").onclick = () => window.admNewFor(state.barbers[0]?.id || "");
+      return;
     }
 
     if (activeTab === "faturamento") {
       renderFinanceSection(view, state, () => persist(), null);
+      return;
     }
 
     if (activeTab === "servicos") {
@@ -131,7 +131,7 @@
               <div class="field"><label>Valor</label><input type="number" step="0.5" id="drValue" value="15" /></div>
             </div>
             <div class="field">
-              <label>Serviços afetados (vazio = todos)</label>
+              <label>Serviços afetados</label>
               <select id="drServices" multiple style="min-height:70px;">
                 ${state.services.map(s => `<option value="${s.id}">${s.name}</option>`).join("")}
               </select>
@@ -154,15 +154,15 @@
                 <button class="danger" onclick="deleteDateRule('${r.id}')">Excluir</button>
               </div>
             </div>
-          `).join("")}</div>` : `<p class="muted">Nenhuma regra cadastrada.</p>`}
+          `).join("")}</div>` : `<p class="muted">Nenhuma regra.</p>`}
         </div>
 
         <div class="grid-2">
           <div class="card">
             <h2>Novo serviço</h2>
-            <div class="field"><label>Nome</label><input id="srvName" placeholder="Ex.: Pigmentação" /></div>
+            <div class="field"><label>Nome</label><input id="srvName" /></div>
             <div class="grid-2">
-              <div class="field"><label>Preço base (R$)</label><input type="number" id="srvPrice" value="60" /></div>
+              <div class="field"><label>Preço base</label><input type="number" id="srvPrice" value="60" /></div>
               <div class="field"><label>Etapa 1 (min)</label><input type="number" id="srvStep1" value="30" /></div>
             </div>
             <div class="grid-2">
@@ -204,7 +204,6 @@
         addLogEntry(state, { type: "preco", actor: "admin", message: `Reajuste geral ${g.active ? "ativado" : "desativado"}: ${g.mode === "percent" ? `${g.value}%` : fmtBRL(g.value)}.` });
         persist("Reajuste geral salvo.");
       };
-
       view.querySelector("#addDateRuleBtn").onclick = () => {
         const name = view.querySelector("#drName").value.trim();
         const startDate = view.querySelector("#drStart").value;
@@ -217,15 +216,12 @@
         addLogEntry(state, { type: "preco", actor: "admin", message: `Regra por data criada: "${name}" (${startDate} a ${endDate}).` });
         persist("Regra adicionada.");
       };
-
       view.querySelector("#btnAddSrv").onclick = () => {
         const name = view.querySelector("#srvName").value.trim();
         if (!name) return toast("Informe o nome do serviço.");
         const price = Number(view.querySelector("#srvPrice").value || 0);
         state.services.push({
-          id: "srv-" + Date.now(),
-          name,
-          price,
+          id: "srv-" + Date.now(), name, price,
           step1: Number(view.querySelector("#srvStep1").value || 15),
           pause: Number(view.querySelector("#srvPause").value || 0),
           step2: Number(view.querySelector("#srvStep2").value || 0),
@@ -234,64 +230,69 @@
         addLogEntry(state, { type: "servico", actor: "admin", message: `Admin criou ${name} (${fmtBRL(price)}).` });
         persist("Serviço adicionado.");
       };
+      return;
     }
 
     if (activeTab === "equipe") {
       if (!state.barbers.some(b => b.id === selectedBarberId)) selectedBarberId = state.barbers[0]?.id || "";
-      const selBarber = state.barbers.find(b => b.id === selectedBarberId);
+      const targetBarber = state.barbers.find(b => b.id === selectedBarberId) || state.barbers[0];
 
       view.innerHTML = `
         <div class="card">
-          <h2>
-            <span>Equipe de barbeiros</span>
+          <h2>Equipe</h2>
+          <div class="grid-2">
             <div class="row">
-              <input id="newBarbName" placeholder="Nome do barbeiro" />
-              <input id="newBarbEmail" placeholder="E-mail" />
-              <button class="primary" id="btnAddBarb">+ Adicionar barbeiro</button>
+              <input id="newBarbName" placeholder="Nome" style="flex:1;" />
+              <input id="newBarbEmail" placeholder="E-mail Google" style="flex:1;" />
+              <button class="primary" id="btnAddBarb">Adicionar</button>
             </div>
-          </h2>
-          <div class="grid-3">
-            ${state.barbers.map(b => {
-              const cfg = getBarberDayConfig(state, b, currentDay);
-              return `
-                <div class="item-box" style="${b.id === selectedBarberId ? "border-color:var(--accent);" : ""}">
-                  <div class="row" style="justify-content:space-between;">
-                    <strong>${b.name}</strong>
-                    <span class="badge ${b.active ? (cfg.closed ? "danger" : "ok") : ""}">${!b.active ? "Inativo" : cfg.closed ? "Folga" : `${cfg.openHour}–${cfg.closeHour}`}</span>
-                  </div>
-                  <div class="muted" style="margin:4px 0 8px;">${b.email || "Sem e-mail"}</div>
-                  <div class="row">
-                    <button class="${b.id === selectedBarberId ? "primary" : "ghost"}" onclick="admSelBarb('${b.id}')" style="min-height:34px; padding:4px 10px; font-size:0.8rem;">Editar horários</button>
-                    <button onclick="admToggleBarb('${b.id}')" style="min-height:34px; padding:4px 10px; font-size:0.8rem;">${b.active ? "Desativar" : "Ativar"}</button>
-                  </div>
-                </div>
-              `;
-            }).join("")}
+            <div class="row">
+              <label class="muted">Editar horários de:</label>
+              <select id="admBarbPick" style="flex:1;">
+                ${state.barbers.map(b => `<option value="${b.id}" ${b.id === targetBarber.id ? "selected" : ""}>${b.name}</option>`).join("")}
+              </select>
+            </div>
           </div>
         </div>
-        <div id="admSchedHost"></div>
+        <div id="admScheduleHost"></div>
       `;
 
       view.querySelector("#btnAddBarb").onclick = () => {
         const name = view.querySelector("#newBarbName").value.trim();
         const email = view.querySelector("#newBarbEmail").value.trim();
-        if (!name) return toast("Informe o nome do barbeiro.");
-        const nb = {
-          id: "barb-" + Date.now(),
-          name,
-          email,
-          active: true,
-          schedule: { closed: false, openHour: state.rules.openHour || "09:00", closeHour: state.rules.closeHour || "19:00", pauses: [{ start: "13:00", end: "14:00" }], dayOverrides: {} }
-        };
-        state.barbers.push(nb);
-        selectedBarberId = nb.id;
-        addLogEntry(state, { type: "equipe", actor: "admin", message: `Barbeiro adicionado: ${name}.`, barberIds: [nb.id] });
+        if (!name || !email) return toast("Preencha nome e e-mail.");
+        const id = "barb-" + Date.now();
+        state.barbers.push({
+          id, name, email, active: true,
+          schedule: { closed: false, openHour: "09:00", closeHour: "19:00", pauses: [], dayOverrides: {} }
+        });
+        selectedBarberId = id;
+        addLogEntry(state, { type: "equipe", actor: "admin", message: `Admin adicionou ${name}.`, barberIds: [id] });
         persist("Barbeiro adicionado.");
       };
 
-      if (selBarber) {
-        renderBarberScheduleEditor(view.querySelector("#admSchedHost"), state, selBarber, (msg) => persist(msg), "admin");
+      view.querySelector("#admBarbPick").onchange = (e) => {
+        selectedBarberId = e.target.value;
+        render();
+      };
+
+      if (targetBarber) {
+        renderScheduleEditor(
+          view.querySelector("#admScheduleHost"),
+          state,
+          targetBarber,
+          currentDay,
+          (nextDay) => { currentDay = nextDay; render(); },
+          (msg) => persist(msg),
+          "admin"
+        );
       }
+      return;
+    }
+
+    if (activeTab === "agendar_admin") {
+      view.innerHTML = `<div class="card"><h2>Marcar atendimento</h2><button class="primary" onclick="admNewFor('${state.barbers[0]?.id || ""}')">Abrir formulário</button></div>`;
+      return;
     }
 
     if (activeTab === "logs") {
@@ -300,13 +301,6 @@
     }
   }
 
-  window.admSelBarb = (id) => { selectedBarberId = id; render(); };
-  window.admToggleBarb = (id) => {
-    const b = state.barbers.find(x => x.id === id); if (!b) return;
-    b.active = !b.active;
-    addLogEntry(state, { type: "equipe", actor: "admin", message: `Barbeiro ${b.name} ${b.active ? "ativado" : "desativado"}.`, barberIds: [b.id] });
-    persist(b.active ? "Barbeiro ativado." : "Barbeiro desativado.");
-  };
   window.admNewFor = (barberId) => {
     openManualBookingModal(state, {
       defaultBarberId: barberId,
