@@ -2,42 +2,103 @@
   let state = loadLocalState();
   let activeTab = "agenda";
   let currentDay = todayISO();
-  let barber = state.barbers[0];
+  let barber = null;
+  let currentAuth = null;
 
-  function persist(msg) { saveLocalState(state); render(); if (msg) toast(msg); }
+  function resolveBarber(auth) {
+    const email = (auth?.user?.email || "").toLowerCase();
+    barber =
+      state.barbers.find((b) => (b.email || "").toLowerCase() === email) ||
+      state.barbers[0] ||
+      null;
+  }
+
+  async function saveBarberScheduleToSupabase(target) {
+    if (currentAuth?.mode !== "supabase" || !window.sb || !target) return;
+    const schedule = window.normalizeSchedule(target.schedule, state.rules);
+    target.schedule = schedule;
+    const { error } = await window.sb
+      .from("barbers")
+      .update({ schedule })
+      .eq("id", target.id);
+    if (error) toast("Erro ao salvar horário no Supabase: " + error.message);
+  }
+
+  function persist(msg) {
+    saveLocalState(state);
+    render();
+    if (msg) toast(msg);
+  }
 
   function renderTopbar(auth) {
     const ctrl = document.getElementById("topbarControls");
+    if (!barber) {
+      ctrl.innerHTML = `<span class="badge danger">Sem barbeiro</span>${auth?.mode === "supabase" ? `<button class="ghost" id="btnLogout">Sair</button>` : ""}`;
+      ctrl.querySelector("#btnLogout")?.addEventListener("click", async () => {
+        await window.sb.auth.signOut();
+        location.reload();
+      });
+      return;
+    }
     const dayCfg = getBarberDayConfig(state, barber, currentDay);
     ctrl.innerHTML = `
       <span class="badge ${dayCfg.closed ? "danger" : "ok"}">${dayCfg.closed ? "Fechado" : `${dayCfg.openHour}–${dayCfg.closeHour}`}</span>
       <span class="badge gold">${barber.name}</span>
       ${auth?.mode === "supabase" ? `<button class="ghost" id="btnLogout">Sair</button>` : `<span class="badge">Modo local</span>`}
     `;
-    ctrl.querySelector("#btnLogout")?.addEventListener("click", async () => { await window.sb.auth.signOut(); location.reload(); });
+    ctrl.querySelector("#btnLogout")?.addEventListener("click", async () => {
+      await window.sb.auth.signOut();
+      location.reload();
+    });
   }
 
   function renderTabs() {
-    const bCount = state.logs.filter(l => l.type !== "sistema" && (l.barberIds.includes(barber.id) || l.actor === "admin")).length;
+    const bCount = barber
+      ? state.logs.filter(
+          (l) =>
+            l.type !== "sistema" &&
+            (l.barberIds.includes(barber.id) || l.actor === "admin"),
+        ).length
+      : 0;
     const tabs = [
       ["agenda", "Agenda"],
       ["encaixe", "Encaixe"],
       ["faturamento", "Faturamento"],
       ["horarios", "Horários e pausas"],
-      ["logs", `Registros (${bCount})`]
+      ["logs", `Registros (${bCount})`],
     ];
     const nav = document.getElementById("tabsNav");
-    nav.innerHTML = tabs.map(([k, l]) => `<button class="tab-btn ${k === activeTab ? "active" : ""}" data-tab="${k}">${l}</button>`).join("");
-    nav.querySelectorAll("button").forEach(b => b.onclick = () => { activeTab = b.dataset.tab; render(); });
+    nav.innerHTML = tabs
+      .map(
+        ([k, l]) =>
+          `<button class="tab-btn ${k === activeTab ? "active" : ""}" data-tab="${k}">${l}</button>`,
+      )
+      .join("");
+    nav.querySelectorAll("button").forEach(
+      (b) =>
+        (b.onclick = () => {
+          activeTab = b.dataset.tab;
+          render();
+        }),
+    );
   }
 
   function render() {
     renderTabs();
     const view = document.getElementById("appView");
+    if (!barber) {
+      view.innerHTML = `<div class="card"><h2>Nenhum barbeiro vinculado</h2><p class="muted">Peça ao administrador para cadastrar seu e-mail na equipe.</p></div>`;
+      return;
+    }
+
     const dayCfg = getBarberDayConfig(state, barber, currentDay);
 
     if (activeTab === "agenda") {
-      const list = state.appointments.filter(a => a.date === currentDay && a.items.some(i => i.barberId === barber.id));
+      const list = state.appointments.filter(
+        (a) =>
+          a.date === currentDay &&
+          a.items.some((i) => i.barberId === barber.id),
+      );
       view.innerHTML = `
         <div class="card">
           <h2>
@@ -50,7 +111,11 @@
             </div>
           </h2>
           <div class="grid-3">
-            ${list.length ? list.map(a => `
+            ${
+              list.length
+                ? list
+                    .map(
+                      (a) => `
               <div class="item-box">
                 <div class="row" style="justify-content:space-between;">
                   <strong class="tabular">${a.start}–${a.end} • ${a.clientName}</strong>
@@ -59,46 +124,111 @@
                 <div class="muted tabular" style="margin:6px 0;">${fmtBRL(a.total)}</div>
                 ${a.status === "agendado" ? `<div class="row"><button class="ok" onclick="bDone('${a.id}')">Concluir</button><button class="danger" onclick="bFrust('${a.id}')">Frustrar</button></div>` : ""}
               </div>
-            `).join("") : `<p class="muted">Sem marcações para este dia.</p>`}
+            `,
+                    )
+                    .join("")
+                : `<p class="muted">Sem marcações para este dia.</p>`
+            }
           </div>
         </div>
       `;
-      view.querySelector("#bDay").onchange = (e) => { currentDay = e.target.value || todayISO(); render(); };
-      view.querySelector("#bPrev").onclick = () => { currentDay = shiftISO(currentDay, -1); render(); };
-      view.querySelector("#bNext").onclick = () => { currentDay = shiftISO(currentDay, 1); render(); };
+      view.querySelector("#bDay").onchange = (e) => {
+        currentDay = e.target.value || todayISO();
+        render();
+      };
+      view.querySelector("#bPrev").onclick = () => {
+        currentDay = shiftISO(currentDay, -1);
+        render();
+      };
+      view.querySelector("#bNext").onclick = () => {
+        currentDay = shiftISO(currentDay, 1);
+        render();
+      };
       view.querySelector("#bNewAppt").onclick = () => {
         openManualBookingModal(state, {
           defaultBarberId: barber.id,
           defaultDate: currentDay,
           actor: `barbeiro:${barber.name}`,
-          onSave: () => persist("Atendimento marcado.")
+          onSave: () => persist("Atendimento marcado."),
         });
       };
       return;
     }
 
     if (activeTab === "encaixe") {
+      if (!state.services.length) {
+        view.innerHTML = `<div class="card"><h2>Encaixe rápido</h2><p class="muted">Nenhum serviço cadastrado ainda.</p></div>`;
+        return;
+      }
       view.innerHTML = `
         <div class="card">
           <h2>Encaixe rápido</h2>
           <div class="grid-3">
             <div class="field"><label>Data</label><input type="date" id="eDate" value="${currentDay}" min="${todayISO()}" /></div>
             <div class="field"><label>Início</label><input type="time" id="eTime" value="10:00" step="900" /></div>
-            <div class="field"><label>Serviço</label><select id="eSrv">${state.services.map(s => `<option value="${s.id}">${s.name}</option>`).join("")}</select></div>
+            <div class="field"><label>Serviço</label><select id="eSrv">${state.services.map((s) => `<option value="${s.id}">${s.name}</option>`).join("")}</select></div>
           </div>
           <div class="field"><label>Cliente avulso</label><input id="eName" placeholder="Nome" /></div>
           <button class="primary" id="btnEnc">Registrar encaixe</button>
         </div>
       `;
-      view.querySelector("#btnEnc").onclick = () => {
-        const d = view.querySelector("#eDate").value, st = view.querySelector("#eTime").value;
+      view.querySelector("#btnEnc").onclick = async () => {
+        const d = view.querySelector("#eDate").value,
+          st = view.querySelector("#eTime").value;
         if (isPastSlotForDate(d, st)) return toast("Esse horário já passou.");
-        const srv = state.services.find(s => s.id === view.querySelector("#eSrv").value);
-        const name = view.querySelector("#eName").value.trim() || "Cliente avulso";
+        const srv = state.services.find(
+          (s) => s.id === view.querySelector("#eSrv").value,
+        );
+        const name =
+          view.querySelector("#eName").value.trim() || "Cliente avulso";
         const price = computeServicePrice(state, srv.id, d).final;
-        const end = fromMin(toMin(st) + Number(srv.step1) + (Number(srv.step2) > 0 ? Number(srv.pause) + Number(srv.step2) : 0));
-        state.appointments.push({ id: "appt-" + Date.now(), clientId: null, clientName: name, date: d, start: st, end, status: "agendado", total: price, items: [{ personKey: "avulso", personName: name, serviceId: srv.id, barberId: barber.id, start: st, end, price }] });
-        addLogEntry(state, { type: "agendamento", actor: "barbeiro", message: `${barber.name} fez encaixe: ${name} (${d} ${st}).`, barberIds: [barber.id] });
+        const end = fromMin(
+          toMin(st) +
+            Number(srv.step1) +
+            (Number(srv.step2) > 0 ? Number(srv.pause) + Number(srv.step2) : 0),
+        );
+        const appt = {
+          id: "appt-" + Date.now(),
+          clientId: null,
+          clientName: name,
+          date: d,
+          start: st,
+          end,
+          status: "agendado",
+          total: price,
+          items: [
+            {
+              personKey: "avulso",
+              personName: name,
+              serviceId: srv.id,
+              barberId: barber.id,
+              start: st,
+              end,
+              price,
+            },
+          ],
+        };
+        if (window.sb) {
+          const { error } = await window.sb.from("appointments").insert({
+            id: appt.id,
+            client_id: null,
+            client_name: appt.clientName,
+            date: appt.date,
+            start_time: appt.start,
+            end_time: appt.end,
+            status: appt.status,
+            total: appt.total,
+            items: appt.items,
+          });
+          if (error) return toast("Erro ao salvar no Supabase: " + error.message);
+        }
+        state.appointments.push(appt);
+        addLogEntry(state, {
+          type: "agendamento",
+          actor: "barbeiro",
+          message: `${barber.name} fez encaixe: ${name} (${d} ${st}).`,
+          barberIds: [barber.id],
+        });
         persist("Encaixe registrado.");
       };
       return;
@@ -115,25 +245,60 @@
         state,
         barber,
         currentDay,
-        (nextDay) => { currentDay = nextDay; render(); },
-        (msg) => persist(msg),
-        "barbeiro"
+        (nextDay) => {
+          currentDay = nextDay;
+          render();
+        },
+        async (msg) => {
+          await saveBarberScheduleToSupabase(barber);
+          persist(msg);
+        },
+        "barbeiro",
       );
       return;
     }
 
     if (activeTab === "logs") {
-      const logs = state.logs.filter(l => l.type !== "sistema" && (l.barberIds.includes(barber.id) || l.actor === "admin"));
-      view.innerHTML = `<div class="card"><h2>Registros</h2>${logs.length ? `<div class="logs-grid">${logs.map(l => `<div class="item-box"><span class="badge gold">${l.type}</span><p style="margin-top:6px;">${l.message}</p></div>`).join("")}</div>` : `<p class="muted">Sem registros.</p>`}</div>`;
+      const logs = state.logs.filter(
+        (l) =>
+          l.type !== "sistema" &&
+          (l.barberIds.includes(barber.id) || l.actor === "admin"),
+      );
+      view.innerHTML = `<div class="card"><h2>Registros</h2>${logs.length ? `<div class="logs-grid">${logs.map((l) => `<div class="item-box"><span class="badge gold">${l.type}</span><p style="margin-top:6px;">${l.message}</p></div>`).join("")}</div>` : `<p class="muted">Sem registros.</p>`}</div>`;
     }
   }
 
-  window.bDone = (id) => { const a = state.appointments.find(x => x.id === id); if (!a) return; a.status = "concluido"; persist("Atendimento concluído."); };
-  window.bFrust = (id) => { const a = state.appointments.find(x => x.id === id); if (!a) return; a.status = "frustrado"; persist("Marcado como frustrado."); };
+  window.bDone = async (id) => {
+    const a = state.appointments.find((x) => x.id === id);
+    if (!a) return;
+    a.status = "concluido";
+    if (window.sb)
+      await window.sb
+        .from("appointments")
+        .update({ status: "concluido" })
+        .eq("id", id);
+    persist("Atendimento concluído.");
+  };
+  window.bFrust = async (id) => {
+    const a = state.appointments.find((x) => x.id === id);
+    if (!a) return;
+    a.status = "frustrado";
+    if (window.sb)
+      await window.sb
+        .from("appointments")
+        .update({ status: "frustrado" })
+        .eq("id", id);
+    persist("Marcado como frustrado.");
+  };
 
   async function boot() {
-    const auth = await requireAuthRole(["barbeiro", "admin"], () => renderLoginCard("Entrar — Barbeiro", boot));
+    const auth = await requireAuthRole(["barbeiro", "admin"], () =>
+      renderLoginCard("Entrar — Barbeiro", boot),
+    );
     if (!auth) return;
+    currentAuth = auth;
+    await window.syncFromSupabase(state, auth);
+    resolveBarber(auth);
     renderTopbar(auth);
     render();
   }
