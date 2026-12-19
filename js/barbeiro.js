@@ -36,6 +36,7 @@
               <button class="ghost" id="bPrev">Dia anterior</button>
               <input type="date" id="bDay" value="${currentDay}" />
               <button class="ghost" id="bNext">Próximo dia</button>
+              <button class="primary" id="bNewAppt">+ Marcar cliente</button>
             </div>
           </h2>
           <div class="grid-3">
@@ -55,6 +56,14 @@
       view.querySelector("#bDay").onchange = (e) => { currentDay = e.target.value || todayISO(); render(); };
       view.querySelector("#bPrev").onclick = () => { currentDay = shiftISO(currentDay, -1); render(); };
       view.querySelector("#bNext").onclick = () => { currentDay = shiftISO(currentDay, 1); render(); };
+      view.querySelector("#bNewAppt").onclick = () => {
+        openManualBookingModal(state, {
+          defaultBarberId: barber.id,
+          defaultDate: currentDay,
+          actor: `barbeiro:${barber.name}`,
+          onSave: () => persist("Atendimento marcado.")
+        });
+      };
     }
 
     if (activeTab === "encaixe") {
@@ -72,6 +81,7 @@
       `;
       view.querySelector("#btnEnc").onclick = () => {
         const d = view.querySelector("#eDate").value, st = view.querySelector("#eTime").value;
+        if (isPastSlotForDate(d, st)) return toast("Esse horário já passou.");
         const srv = state.services.find(s => s.id === view.querySelector("#eSrv").value);
         const name = view.querySelector("#eName").value.trim() || "Cliente avulso";
         const price = computeServicePrice(state, srv.id, d).final;
@@ -83,9 +93,7 @@
     }
 
     if (activeTab === "faturamento") {
-      const done = state.appointments.filter(a => a.status === "concluido" && a.items.some(i => i.barberId === barber.id));
-      const sum = done.reduce((acc, a) => acc + Number(a.total || 0), 0);
-      view.innerHTML = `<div class="card"><h2>Faturamento — ${barber.name}</h2><div class="kpi"><div class="label">Total concluído</div><div class="value tabular">${fmtBRL(sum)}</div><div class="muted tabular">${done.length} atendimento(s)</div></div></div>`;
+      renderFinanceSection(view, state, () => persist(), barber.id);
     }
 
     if (activeTab === "logs") {
