@@ -2,6 +2,7 @@
   let state = loadLocalState();
   let activeTab = "agenda";
   let currentDay = todayISO();
+  let selectedBarberId = state.barbers[0]?.id || "";
 
   function persist(msg) { saveLocalState(state); render(); if (msg) toast(msg); }
 
@@ -19,6 +20,7 @@
       ["agenda", "Agenda"],
       ["faturamento", "Faturamento"],
       ["servicos", "Serviços e reajustes"],
+      ["equipe", "Equipe e horários"],
       ["logs", `Registros (${state.logs.length})`]
     ];
     const nav = document.getElementById("tabsNav");
@@ -44,11 +46,15 @@
           </h2>
           <div class="grid-2 admin-agenda-grid">
             ${state.barbers.map(b => {
+              const cfg = getBarberDayConfig(state, b, currentDay);
               const list = state.appointments.filter(a => a.date === currentDay && a.items.some(i => i.barberId === b.id));
               return `
                 <div class="item-box">
                   <div class="row" style="justify-content:space-between; margin-bottom:8px;">
-                    <strong>${b.name}</strong>
+                    <div>
+                      <strong>${b.name}</strong>
+                      <div class="muted tabular">${!b.active ? "Inativo" : cfg.closed ? "Folga / Fechado" : `${cfg.openHour}–${cfg.closeHour}`}</div>
+                    </div>
                     <button class="ghost" style="min-height:32px; padding:4px 9px; font-size:0.78rem;" onclick="admNewFor('${b.id}')">+ Marcar</button>
                   </div>
                   ${list.length ? list.map(a => `
@@ -230,12 +236,77 @@
       };
     }
 
+    if (activeTab === "equipe") {
+      if (!state.barbers.some(b => b.id === selectedBarberId)) selectedBarberId = state.barbers[0]?.id || "";
+      const selBarber = state.barbers.find(b => b.id === selectedBarberId);
+
+      view.innerHTML = `
+        <div class="card">
+          <h2>
+            <span>Equipe de barbeiros</span>
+            <div class="row">
+              <input id="newBarbName" placeholder="Nome do barbeiro" />
+              <input id="newBarbEmail" placeholder="E-mail" />
+              <button class="primary" id="btnAddBarb">+ Adicionar barbeiro</button>
+            </div>
+          </h2>
+          <div class="grid-3">
+            ${state.barbers.map(b => {
+              const cfg = getBarberDayConfig(state, b, currentDay);
+              return `
+                <div class="item-box" style="${b.id === selectedBarberId ? "border-color:var(--accent);" : ""}">
+                  <div class="row" style="justify-content:space-between;">
+                    <strong>${b.name}</strong>
+                    <span class="badge ${b.active ? (cfg.closed ? "danger" : "ok") : ""}">${!b.active ? "Inativo" : cfg.closed ? "Folga" : `${cfg.openHour}–${cfg.closeHour}`}</span>
+                  </div>
+                  <div class="muted" style="margin:4px 0 8px;">${b.email || "Sem e-mail"}</div>
+                  <div class="row">
+                    <button class="${b.id === selectedBarberId ? "primary" : "ghost"}" onclick="admSelBarb('${b.id}')" style="min-height:34px; padding:4px 10px; font-size:0.8rem;">Editar horários</button>
+                    <button onclick="admToggleBarb('${b.id}')" style="min-height:34px; padding:4px 10px; font-size:0.8rem;">${b.active ? "Desativar" : "Ativar"}</button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+        <div id="admSchedHost"></div>
+      `;
+
+      view.querySelector("#btnAddBarb").onclick = () => {
+        const name = view.querySelector("#newBarbName").value.trim();
+        const email = view.querySelector("#newBarbEmail").value.trim();
+        if (!name) return toast("Informe o nome do barbeiro.");
+        const nb = {
+          id: "barb-" + Date.now(),
+          name,
+          email,
+          active: true,
+          schedule: { closed: false, openHour: state.rules.openHour || "09:00", closeHour: state.rules.closeHour || "19:00", pauses: [{ start: "13:00", end: "14:00" }], dayOverrides: {} }
+        };
+        state.barbers.push(nb);
+        selectedBarberId = nb.id;
+        addLogEntry(state, { type: "equipe", actor: "admin", message: `Barbeiro adicionado: ${name}.`, barberIds: [nb.id] });
+        persist("Barbeiro adicionado.");
+      };
+
+      if (selBarber) {
+        renderBarberScheduleEditor(view.querySelector("#admSchedHost"), state, selBarber, (msg) => persist(msg), "admin");
+      }
+    }
+
     if (activeTab === "logs") {
       const logs = state.logs.filter(l => l.type !== "sistema");
       view.innerHTML = `<div class="card"><h2>Registros globais</h2>${logs.length ? `<div class="logs-grid">${logs.map(l => `<div class="item-box"><span class="badge gold">${l.type} • ${l.actor}</span><p style="margin-top:6px;">${l.message}</p></div>`).join("")}</div>` : `<p class="muted">Sem registros.</p>`}</div>`;
     }
   }
 
+  window.admSelBarb = (id) => { selectedBarberId = id; render(); };
+  window.admToggleBarb = (id) => {
+    const b = state.barbers.find(x => x.id === id); if (!b) return;
+    b.active = !b.active;
+    addLogEntry(state, { type: "equipe", actor: "admin", message: `Barbeiro ${b.name} ${b.active ? "ativado" : "desativado"}.`, barberIds: [b.id] });
+    persist(b.active ? "Barbeiro ativado." : "Barbeiro desativado.");
+  };
   window.admNewFor = (barberId) => {
     openManualBookingModal(state, {
       defaultBarberId: barberId,
