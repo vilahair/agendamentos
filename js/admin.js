@@ -3,8 +3,32 @@
   let activeTab = "agenda";
   let currentDay = todayISO();
   let selectedBarberId = state.barbers[0]?.id || "";
+  let currentAuth = null;
 
-  function persist(msg) { saveLocalState(state); render(); if (msg) toast(msg); }
+  function persist(msg) {
+    saveLocalState(state);
+    render();
+    if (msg) toast(msg);
+  }
+
+  async function savePricingToSupabase() {
+    if (currentAuth?.mode !== "supabase" || !window.sb) return;
+    await window.sb.from("pricing_state").upsert({
+      id: "default",
+      state: state.pricing,
+    });
+  }
+
+  async function saveBarberScheduleToSupabase(barber) {
+    if (currentAuth?.mode !== "supabase" || !window.sb || !barber) return;
+    const schedule = window.normalizeSchedule(barber.schedule, state.rules);
+    barber.schedule = schedule;
+    const { error } = await window.sb
+      .from("barbers")
+      .update({ schedule })
+      .eq("id", barber.id);
+    if (error) toast("Erro ao salvar horário no Supabase: " + error.message);
+  }
 
   function renderTopbar(auth) {
     const ctrl = document.getElementById("topbarControls");
@@ -12,7 +36,10 @@
       <span class="badge gold">Admin</span>
       ${auth?.mode === "supabase" ? `<button class="ghost" id="btnLogout">Sair</button>` : `<span class="badge">Modo local</span>`}
     `;
-    ctrl.querySelector("#btnLogout")?.addEventListener("click", async () => { await window.sb.auth.signOut(); location.reload(); });
+    ctrl.querySelector("#btnLogout")?.addEventListener("click", async () => {
+      await window.sb.auth.signOut();
+      location.reload();
+    });
   }
 
   function renderTabs() {
@@ -22,11 +49,22 @@
       ["servicos", "Serviços e reajustes"],
       ["equipe", "Equipe e horários"],
       ["agendar_admin", "Marcar atendimento"],
-      ["logs", `Registros (${state.logs.length})`]
+      ["logs", `Registros (${state.logs.length})`],
     ];
     const nav = document.getElementById("tabsNav");
-    nav.innerHTML = tabs.map(([k, l]) => `<button class="tab-btn ${k === activeTab ? "active" : ""}" data-tab="${k}">${l}</button>`).join("");
-    nav.querySelectorAll("button").forEach(b => b.onclick = () => { activeTab = b.dataset.tab; render(); });
+    nav.innerHTML = tabs
+      .map(
+        ([k, l]) =>
+          `<button class="tab-btn ${k === activeTab ? "active" : ""}" data-tab="${k}">${l}</button>`,
+      )
+      .join("");
+    nav.querySelectorAll("button").forEach(
+      (b) =>
+        (b.onclick = () => {
+          activeTab = b.dataset.tab;
+          render();
+        }),
+    );
   }
 
   function render() {
@@ -45,17 +83,28 @@
               <button class="primary" id="aNewAppt">+ Marcar atendimento</button>
             </div>
           </h2>
-          <div class="grid-2 admin-agenda-grid">
-            ${state.barbers.map(b => {
-              const cfg = getBarberDayConfig(state, b, currentDay);
-              const list = state.appointments.filter(a => a.date === currentDay && a.items.some(i => i.barberId === b.id));
-              return `
+          ${
+            state.barbers.length
+              ? `<div class="grid-2 admin-agenda-grid">
+            ${state.barbers
+              .map((b) => {
+                const cfg = getBarberDayConfig(state, b, currentDay);
+                const list = state.appointments.filter(
+                  (a) =>
+                    a.date === currentDay &&
+                    a.items.some((i) => i.barberId === b.id),
+                );
+                return `
                 <div class="item-box">
                   <div class="row" style="justify-content:space-between; margin-bottom:8px;">
                     <strong>${b.name}</strong>
                     <span class="badge tabular ${cfg.closed ? "danger" : "ok"}">${cfg.closed ? "Fechado" : `${cfg.openHour}–${cfg.closeHour}`}</span>
                   </div>
-                  ${list.length ? list.map(a => `
+                  ${
+                    list.length
+                      ? list
+                          .map(
+                            (a) => `
                     <div class="item-box" style="margin-bottom:6px;">
                       <div class="row" style="justify-content:space-between;">
                         <strong class="tabular">${a.start}–${a.end} • ${a.clientName}</strong>
@@ -64,17 +113,34 @@
                       <div class="muted tabular">${fmtBRL(a.total)}</div>
                       ${a.status === "agendado" ? `<div class="row" style="margin-top:6px;"><button class="ok" style="min-height:32px; padding:4px 9px; font-size:0.78rem;" onclick="admDone('${a.id}')">Concluir</button><button class="danger" style="min-height:32px; padding:4px 9px; font-size:0.78rem;" onclick="admFrust('${a.id}')">Frustrar</button></div>` : ""}
                     </div>
-                  `).join("") : `<p class="muted">Sem marcações.</p>`}
+                  `,
+                          )
+                          .join("")
+                      : `<p class="muted">Sem marcações.</p>`
+                  }
                 </div>
               `;
-            }).join("")}
-          </div>
+              })
+              .join("")}
+          </div>`
+              : `<p class="muted">Nenhum barbeiro cadastrado. Vá em <strong>Equipe e horários</strong> para adicionar.</p>`
+          }
         </div>
       `;
-      view.querySelector("#aDay").onchange = (e) => { currentDay = e.target.value || todayISO(); render(); };
-      view.querySelector("#aPrev").onclick = () => { currentDay = shiftISO(currentDay, -1); render(); };
-      view.querySelector("#aNext").onclick = () => { currentDay = shiftISO(currentDay, 1); render(); };
-      view.querySelector("#aNewAppt").onclick = () => window.admNewFor(state.barbers[0]?.id || "");
+      view.querySelector("#aDay").onchange = (e) => {
+        currentDay = e.target.value || todayISO();
+        render();
+      };
+      view.querySelector("#aPrev").onclick = () => {
+        currentDay = shiftISO(currentDay, -1);
+        render();
+      };
+      view.querySelector("#aNext").onclick = () => {
+        currentDay = shiftISO(currentDay, 1);
+        render();
+      };
+      view.querySelector("#aNewAppt").onclick = () =>
+        window.admNewFor(state.barbers[0]?.id || "");
       return;
     }
 
@@ -107,7 +173,7 @@
             <div class="field">
               <label>Serviços afetados (vazio = todos)</label>
               <select id="globServices" multiple style="min-height:76px;">
-                ${state.services.map(s => `<option value="${s.id}" ${(g.serviceIds || []).includes(s.id) ? "selected" : ""}>${s.name}</option>`).join("")}
+                ${state.services.map((s) => `<option value="${s.id}" ${(g.serviceIds || []).includes(s.id) ? "selected" : ""}>${s.name}</option>`).join("")}
               </select>
             </div>
             <button class="primary" id="saveGlobAdjBtn">Salvar reajuste geral</button>
@@ -133,7 +199,7 @@
             <div class="field">
               <label>Serviços afetados</label>
               <select id="drServices" multiple style="min-height:70px;">
-                ${state.services.map(s => `<option value="${s.id}">${s.name}</option>`).join("")}
+                ${state.services.map((s) => `<option value="${s.id}">${s.name}</option>`).join("")}
               </select>
             </div>
             <button class="primary" id="addDateRuleBtn">+ Adicionar regra</button>
@@ -142,7 +208,11 @@
 
         <div class="card">
           <h2>Regras por data</h2>
-          ${dateRules.length ? `<div class="grid-3">${dateRules.map(r => `
+          ${
+            dateRules.length
+              ? `<div class="grid-3">${dateRules
+                  .map(
+                    (r) => `
             <div class="item-box">
               <div class="row" style="justify-content:space-between;">
                 <strong>${r.name}</strong>
@@ -154,7 +224,11 @@
                 <button class="danger" onclick="deleteDateRule('${r.id}')">Excluir</button>
               </div>
             </div>
-          `).join("")}</div>` : `<p class="muted">Nenhuma regra.</p>`}
+          `,
+                  )
+                  .join("")}</div>`
+              : `<p class="muted">Nenhuma regra.</p>`
+          }
         </div>
 
         <div class="grid-2">
@@ -174,9 +248,12 @@
 
           <div class="card">
             <h2>Serviços ativos (prévia em ${currentDay})</h2>
-            ${state.services.map(s => {
-              const pr = computeServicePrice(state, s.id, currentDay);
-              return `
+            ${
+              state.services.length
+                ? state.services
+                    .map((s) => {
+                      const pr = computeServicePrice(state, s.id, currentDay);
+                      return `
                 <div class="item-box row" style="justify-content:space-between;">
                   <div>
                     <strong>${s.name}</strong> — Base <span class="tabular">${fmtBRL(s.price)}</span> → <strong class="tabular">${fmtBRL(pr.final)}</strong>
@@ -188,7 +265,10 @@
                   </button>
                 </div>
               `;
-            }).join("")}
+                    })
+                    .join("")
+                : `<p class="muted">Nenhum serviço cadastrado.</p>`
+            }
           </div>
         </div>
       `;
@@ -196,46 +276,95 @@
       bindElasticToggles(view);
       bindHoldButtons(view);
 
-      view.querySelector("#saveGlobAdjBtn").onclick = () => {
-        g.active = view.querySelector("#globActiveBtn").getAttribute("aria-pressed") === "true";
+      view.querySelector("#saveGlobAdjBtn").onclick = async () => {
+        g.active =
+          view.querySelector("#globActiveBtn").getAttribute("aria-pressed") ===
+          "true";
         g.mode = view.querySelector("#globMode").value;
         g.value = Number(view.querySelector("#globValue").value || 0);
-        g.serviceIds = [...view.querySelector("#globServices").selectedOptions].map(o => o.value);
-        addLogEntry(state, { type: "preco", actor: "admin", message: `Reajuste geral ${g.active ? "ativado" : "desativado"}: ${g.mode === "percent" ? `${g.value}%` : fmtBRL(g.value)}.` });
+        g.serviceIds = [
+          ...view.querySelector("#globServices").selectedOptions,
+        ].map((o) => o.value);
+        await savePricingToSupabase();
+        addLogEntry(state, {
+          type: "preco",
+          actor: "admin",
+          message: `Reajuste geral ${g.active ? "ativado" : "desativado"}: ${g.mode === "percent" ? `${g.value}%` : fmtBRL(g.value)}.`,
+        });
         persist("Reajuste geral salvo.");
       };
-      view.querySelector("#addDateRuleBtn").onclick = () => {
+
+      view.querySelector("#addDateRuleBtn").onclick = async () => {
         const name = view.querySelector("#drName").value.trim();
         const startDate = view.querySelector("#drStart").value;
         const endDate = view.querySelector("#drEnd").value;
         const mode = view.querySelector("#drMode").value;
         const value = Number(view.querySelector("#drValue").value || 0);
-        const serviceIds = [...view.querySelector("#drServices").selectedOptions].map(o => o.value);
-        if (!name || !startDate || !endDate) return toast("Preencha nome e datas.");
-        state.pricing.dateRules.push({ id: "dr-" + Date.now(), name, startDate, endDate, mode, value, serviceIds, active: true });
-        addLogEntry(state, { type: "preco", actor: "admin", message: `Regra por data criada: "${name}" (${startDate} a ${endDate}).` });
+        const serviceIds = [
+          ...view.querySelector("#drServices").selectedOptions,
+        ].map((o) => o.value);
+        if (!name || !startDate || !endDate)
+          return toast("Preencha nome e datas.");
+        state.pricing.dateRules.push({
+          id: "dr-" + Date.now(),
+          name,
+          startDate,
+          endDate,
+          mode,
+          value,
+          serviceIds,
+          active: true,
+        });
+        await savePricingToSupabase();
+        addLogEntry(state, {
+          type: "preco",
+          actor: "admin",
+          message: `Regra por data criada: "${name}" (${startDate} a ${endDate}).`,
+        });
         persist("Regra adicionada.");
       };
-      view.querySelector("#btnAddSrv").onclick = () => {
+
+      view.querySelector("#btnAddSrv").onclick = async () => {
         const name = view.querySelector("#srvName").value.trim();
         if (!name) return toast("Informe o nome do serviço.");
-        const price = Number(view.querySelector("#srvPrice").value || 0);
-        state.services.push({
-          id: "srv-" + Date.now(), name, price,
+        const srv = {
+          id: "srv-" + Date.now(),
+          name,
+          price: Number(view.querySelector("#srvPrice").value || 0),
           step1: Number(view.querySelector("#srvStep1").value || 15),
           pause: Number(view.querySelector("#srvPause").value || 0),
           step2: Number(view.querySelector("#srvStep2").value || 0),
-          incompatibleWith: []
+          incompatibleWith: [],
+        };
+        if (currentAuth?.mode === "supabase" && window.sb) {
+          const { error } = await window.sb.from("services").insert({
+            id: srv.id,
+            name: srv.name,
+            price: srv.price,
+            step1: srv.step1,
+            pause: srv.pause,
+            step2: srv.step2,
+            incompatible_with: srv.incompatibleWith,
+          });
+          if (error) return toast("Erro ao salvar serviço: " + error.message);
+        }
+        state.services.push(srv);
+        addLogEntry(state, {
+          type: "servico",
+          actor: "admin",
+          message: `Admin criou ${name} (${fmtBRL(srv.price)}).`,
         });
-        addLogEntry(state, { type: "servico", actor: "admin", message: `Admin criou ${name} (${fmtBRL(price)}).` });
         persist("Serviço adicionado.");
       };
       return;
     }
 
     if (activeTab === "equipe") {
-      if (!state.barbers.some(b => b.id === selectedBarberId)) selectedBarberId = state.barbers[0]?.id || "";
-      const targetBarber = state.barbers.find(b => b.id === selectedBarberId) || state.barbers[0];
+      if (!state.barbers.some((b) => b.id === selectedBarberId))
+        selectedBarberId = state.barbers[0]?.id || "";
+      const targetBarber =
+        state.barbers.find((b) => b.id === selectedBarberId) ||
+        state.barbers[0];
 
       view.innerHTML = `
         <div class="card">
@@ -246,35 +375,63 @@
               <input id="newBarbEmail" placeholder="E-mail Google" style="flex:1;" />
               <button class="primary" id="btnAddBarb">Adicionar</button>
             </div>
-            <div class="row">
+            ${
+              state.barbers.length
+                ? `<div class="row">
               <label class="muted">Editar horários de:</label>
               <select id="admBarbPick" style="flex:1;">
-                ${state.barbers.map(b => `<option value="${b.id}" ${b.id === targetBarber.id ? "selected" : ""}>${b.name}</option>`).join("")}
+                ${state.barbers.map((b) => `<option value="${b.id}" ${b.id === targetBarber?.id ? "selected" : ""}>${b.name}</option>`).join("")}
               </select>
-            </div>
+            </div>`
+                : `<p class="muted">Cadastre o primeiro barbeiro ao lado.</p>`
+            }
           </div>
         </div>
         <div id="admScheduleHost"></div>
       `;
 
-      view.querySelector("#btnAddBarb").onclick = () => {
+      view.querySelector("#btnAddBarb").onclick = async () => {
         const name = view.querySelector("#newBarbName").value.trim();
         const email = view.querySelector("#newBarbEmail").value.trim();
         if (!name || !email) return toast("Preencha nome e e-mail.");
-        const id = "barb-" + Date.now();
-        state.barbers.push({
-          id, name, email, active: true,
-          schedule: { closed: false, openHour: "09:00", closeHour: "19:00", pauses: [], dayOverrides: {} }
-        });
+        const slug =
+          name
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, "") || "barb";
+        const id = `${slug}-${Date.now().toString().slice(-4)}`;
+        const newBarber = {
+          id,
+          name,
+          email,
+          active: true,
+          schedule: window.normalizeSchedule({}, state.rules),
+        };
+
+        if (currentAuth?.mode === "supabase" && window.sb) {
+          const { error } = await window.sb.from("barbers").insert(newBarber);
+          if (error) {
+            return toast("Erro ao salvar no Supabase: " + error.message);
+          }
+        }
+
+        state.barbers.push(newBarber);
         selectedBarberId = id;
-        addLogEntry(state, { type: "equipe", actor: "admin", message: `Admin adicionou ${name}.`, barberIds: [id] });
+        addLogEntry(state, {
+          type: "equipe",
+          actor: "admin",
+          message: `Admin adicionou ${name}.`,
+          barberIds: [id],
+        });
         persist("Barbeiro adicionado.");
       };
 
-      view.querySelector("#admBarbPick").onchange = (e) => {
+      view.querySelector("#admBarbPick")?.addEventListener("change", (e) => {
         selectedBarberId = e.target.value;
         render();
-      };
+      });
 
       if (targetBarber) {
         renderScheduleEditor(
@@ -282,9 +439,15 @@
           state,
           targetBarber,
           currentDay,
-          (nextDay) => { currentDay = nextDay; render(); },
-          (msg) => persist(msg),
-          "admin"
+          (nextDay) => {
+            currentDay = nextDay;
+            render();
+          },
+          async (msg) => {
+            await saveBarberScheduleToSupabase(targetBarber);
+            persist(msg);
+          },
+          "admin",
         );
       }
       return;
@@ -296,8 +459,8 @@
     }
 
     if (activeTab === "logs") {
-      const logs = state.logs.filter(l => l.type !== "sistema");
-      view.innerHTML = `<div class="card"><h2>Registros globais</h2>${logs.length ? `<div class="logs-grid">${logs.map(l => `<div class="item-box"><span class="badge gold">${l.type} • ${l.actor}</span><p style="margin-top:6px;">${l.message}</p></div>`).join("")}</div>` : `<p class="muted">Sem registros.</p>`}</div>`;
+      const logs = state.logs.filter((l) => l.type !== "sistema");
+      view.innerHTML = `<div class="card"><h2>Registros globais</h2>${logs.length ? `<div class="logs-grid">${logs.map((l) => `<div class="item-box"><span class="badge gold">${l.type} • ${l.actor}</span><p style="margin-top:6px;">${l.message}</p></div>`).join("")}</div>` : `<p class="muted">Sem registros.</p>`}</div>`;
     }
   }
 
@@ -306,34 +469,77 @@
       defaultBarberId: barberId,
       defaultDate: currentDay,
       actor: "admin",
-      onSave: () => persist("Atendimento marcado.")
+      onSave: () => persist("Atendimento marcado."),
     });
   };
-  window.admDone = (id) => { const a = state.appointments.find(x => x.id === id); if (!a) return; a.status = "concluido"; persist("Atendimento concluído."); };
-  window.admFrust = (id) => { const a = state.appointments.find(x => x.id === id); if (!a) return; a.status = "frustrado"; persist("Marcado como frustrado."); };
-  window.toggleDateRule = (id) => {
-    const r = state.pricing.dateRules.find(x => x.id === id); if (!r) return;
+  window.admDone = async (id) => {
+    const a = state.appointments.find((x) => x.id === id);
+    if (!a) return;
+    a.status = "concluido";
+    if (window.sb)
+      await window.sb
+        .from("appointments")
+        .update({ status: "concluido" })
+        .eq("id", id);
+    persist("Atendimento concluído.");
+  };
+  window.admFrust = async (id) => {
+    const a = state.appointments.find((x) => x.id === id);
+    if (!a) return;
+    a.status = "frustrado";
+    if (window.sb)
+      await window.sb
+        .from("appointments")
+        .update({ status: "frustrado" })
+        .eq("id", id);
+    persist("Marcado como frustrado.");
+  };
+  window.toggleDateRule = async (id) => {
+    const r = state.pricing.dateRules.find((x) => x.id === id);
+    if (!r) return;
     r.active = !r.active;
-    addLogEntry(state, { type: "preco", actor: "admin", message: `Regra "${r.name}" ${r.active ? "ativada" : "pausada"}.` });
+    await savePricingToSupabase();
+    addLogEntry(state, {
+      type: "preco",
+      actor: "admin",
+      message: `Regra "${r.name}" ${r.active ? "ativada" : "pausada"}.`,
+    });
     persist();
   };
-  window.deleteDateRule = (id) => {
-    const r = state.pricing.dateRules.find(x => x.id === id);
-    state.pricing.dateRules = state.pricing.dateRules.filter(x => x.id !== id);
-    addLogEntry(state, { type: "preco", actor: "admin", message: `Regra "${r?.name || id}" excluída.` });
+  window.deleteDateRule = async (id) => {
+    const r = state.pricing.dateRules.find((x) => x.id === id);
+    state.pricing.dateRules = state.pricing.dateRules.filter(
+      (x) => x.id !== id,
+    );
+    await savePricingToSupabase();
+    addLogEntry(state, {
+      type: "preco",
+      actor: "admin",
+      message: `Regra "${r?.name || id}" excluída.`,
+    });
     persist("Regra excluída.");
   };
-  window.delSrv = (id) => {
-    const s = state.services.find(x => x.id === id);
-    state.services = state.services.filter(x => x.id !== id);
-    addLogEntry(state, { type: "servico", actor: "admin", message: `Admin excluiu ${s?.name || id}.` });
+  window.delSrv = async (id) => {
+    const s = state.services.find((x) => x.id === id);
+    if (window.sb) await window.sb.from("services").delete().eq("id", id);
+    state.services = state.services.filter((x) => x.id !== id);
+    addLogEntry(state, {
+      type: "servico",
+      actor: "admin",
+      message: `Admin excluiu ${s?.name || id}.`,
+    });
     persist("Serviço excluído.");
   };
 
   async function boot() {
-    const auth = await requireAuthRole(["admin"], () => renderLoginCard("Entrar — Admin", boot));
+    const auth = await requireAuthRole(["admin"], () =>
+      renderLoginCard("Entrar — Admin", boot),
+    );
     if (!auth) return;
+    currentAuth = auth;
     renderTopbar(auth);
+    await window.syncFromSupabase(state, auth);
+    selectedBarberId = state.barbers[0]?.id || "";
     render();
   }
   boot();
