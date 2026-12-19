@@ -2,14 +2,37 @@
   let state = loadLocalState();
   let activeTab = "agendar";
   let client = null;
+  let currentAuth = null;
   let draft = { date: todayISO(), items: [] };
+
+  function normalizeDependents(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((d) => d && (d.id || d.name))
+      .map((d, idx) => ({
+        id: String(d.id || `dep-${idx + 1}`),
+        name: String(d.name || "").trim(),
+      }))
+      .filter((d) => d.name.length > 0);
+  }
 
   function resolveClient(auth) {
     const id = auth?.user?.id || "cli-local";
     const name =
-      auth?.profile?.full_name || auth?.user?.email || "Cliente";
-    const whatsapp = auth?.profile?.whatsapp || "";
-    client = { id, name, email: auth?.user?.email || "", whatsapp, dependents: [] };
+      (auth?.profile?.full_name || "").trim() ||
+      auth?.user?.email ||
+      "Cliente";
+    const whatsapp = (auth?.profile?.whatsapp || "").trim();
+    const dependents = normalizeDependents(auth?.profile?.dependents);
+
+    client = {
+      id,
+      name,
+      email: auth?.user?.email || "",
+      whatsapp,
+      dependents,
+    };
+
     if (state.services.length && state.barbers.length) {
       draft.items = [
         {
@@ -21,6 +44,40 @@
         },
       ];
     }
+  }
+
+  async function saveProfileToSupabase(msg) {
+    if (currentAuth?.mode === "supabase" && window.sb && client) {
+      const payload = {
+        full_name: client.name,
+        whatsapp: client.whatsapp || "",
+        dependents: normalizeDependents(client.dependents),
+      };
+
+      const { data, error } = await window.sb
+        .from("profiles")
+        .update(payload)
+        .eq("id", client.id)
+        .select("full_name, whatsapp, dependents")
+        .single();
+
+      if (error) {
+        toast("Erro ao salvar cadastro no Supabase: " + error.message);
+        return;
+      }
+
+      if (data) {
+        client.name = (data.full_name || "").trim() || client.name;
+        client.whatsapp = (data.whatsapp || "").trim();
+        client.dependents = normalizeDependents(data.dependents);
+        currentAuth.profile = {
+          ...(currentAuth.profile || {}),
+          ...data,
+        };
+      }
+    }
+
+    persist(msg);
   }
 
   function persist(msg) {
@@ -84,6 +141,7 @@
         (a) => a.clientId === client.id && a.status === "agendado",
       );
       draft.items.forEach((it, idx) => {
+        if (it.personKey === "owner") it.personName = client.name;
         const free = getFree15MinStarts(
           state,
           it.barberId,
@@ -307,7 +365,7 @@
     }
 
     if (activeTab === "perfil") {
-      client.dependents = client.dependents || [];
+      client.dependents = normalizeDependents(client.dependents);
       view.innerHTML = `
         <div class="grid-2">
           <div class="card">
@@ -324,16 +382,17 @@
         </div>
       `;
       bindHoldButtons(view);
-      view.querySelector("#savePf").onclick = () => {
+      view.querySelector("#savePf").onclick = async () => {
         client.name = view.querySelector("#pfName").value.trim() || client.name;
         client.whatsapp = view.querySelector("#pfWhats").value.trim();
-        persist("Cadastro atualizado.");
+        renderTopbar(currentAuth);
+        await saveProfileToSupabase("Cadastro atualizado.");
       };
-      view.querySelector("#addDep").onclick = () => {
+      view.querySelector("#addDep").onclick = async () => {
         const n = view.querySelector("#newDep").value.trim();
         if (!n) return;
         client.dependents.push({ id: "dep-" + Date.now(), name: n });
-        persist("Dependente adicionado.");
+        await saveProfileToSupabase("Dependente adicionado.");
       };
     }
 
@@ -363,10 +422,11 @@
     });
     persist("Horário cancelado.");
   };
-  window.remDep = (id) => {
+
+  window.remDep = async (id) => {
     client.dependents = (client.dependents || []).filter((d) => d.id !== id);
     draft.items = draft.items.filter((it) => it.personKey !== id);
-    persist("Dependente removido.");
+    await saveProfileToSupabase("Dependente removido.");
   };
 
   async function boot() {
@@ -375,6 +435,18 @@
       () => renderLoginCard("Entrar — VilaHair", boot),
     );
     if (!auth) return;
+
+    // Redirecionamento automático conforme o cargo (role) em public.profiles
+    if (auth.profile?.role === "barbeiro") {
+      window.location.href = "../barbeiro/";
+      return;
+    }
+    if (auth.profile?.role === "admin") {
+      window.location.href = "../admin/";
+      return;
+    }
+
+    currentAuth = auth;
     await window.syncFromSupabase(state, auth);
     resolveClient(auth);
     renderTopbar(auth);
