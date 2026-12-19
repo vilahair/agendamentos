@@ -10,7 +10,7 @@
     const ctrl = document.getElementById("topbarControls");
     const dayCfg = getBarberDayConfig(state, barber, currentDay);
     ctrl.innerHTML = `
-      <span class="badge ${dayCfg.closed ? "danger" : "ok"}">${dayCfg.closed ? "Folga/Fechado" : `${dayCfg.openHour}–${dayCfg.closeHour}`}</span>
+      <span class="badge ${dayCfg.closed ? "danger" : "ok"}">${dayCfg.closed ? "Fechado" : `${dayCfg.openHour}–${dayCfg.closeHour}`}</span>
       <span class="badge gold">${barber.name}</span>
       ${auth?.mode === "supabase" ? `<button class="ghost" id="btnLogout">Sair</button>` : `<span class="badge">Modo local</span>`}
     `;
@@ -18,12 +18,13 @@
   }
 
   function renderTabs() {
+    const bCount = state.logs.filter(l => l.type !== "sistema" && (l.barberIds.includes(barber.id) || l.actor === "admin")).length;
     const tabs = [
       ["agenda", "Agenda"],
       ["encaixe", "Encaixe"],
-      ["horarios", "Horários e pausas"],
       ["faturamento", "Faturamento"],
-      ["logs", "Registros"]
+      ["horarios", "Horários e pausas"],
+      ["logs", `Registros (${bCount})`]
     ];
     const nav = document.getElementById("tabsNav");
     nav.innerHTML = tabs.map(([k, l]) => `<button class="tab-btn ${k === activeTab ? "active" : ""}" data-tab="${k}">${l}</button>`).join("");
@@ -40,7 +41,7 @@
       view.innerHTML = `
         <div class="card">
           <h2>
-            <span>Agenda — ${barber.name} <span class="badge ${dayCfg.closed ? "danger" : "ok"}" style="margin-left:6px;">${dayCfg.closed ? "Fechado neste dia" : `Atendimento: ${dayCfg.openHour}–${dayCfg.closeHour}`}</span></span>
+            <span>Agenda — ${barber.name} <span class="badge ${dayCfg.closed ? "danger" : "ok"}" style="margin-left:6px;">${dayCfg.closed ? "Fechado" : `${dayCfg.openHour}–${dayCfg.closeHour}`}</span></span>
             <div class="row">
               <button class="ghost" id="bPrev">Dia anterior</button>
               <input type="date" id="bDay" value="${currentDay}" />
@@ -73,6 +74,7 @@
           onSave: () => persist("Atendimento marcado.")
         });
       };
+      return;
     }
 
     if (activeTab === "encaixe") {
@@ -99,14 +101,25 @@
         addLogEntry(state, { type: "agendamento", actor: "barbeiro", message: `${barber.name} fez encaixe: ${name} (${d} ${st}).`, barberIds: [barber.id] });
         persist("Encaixe registrado.");
       };
-    }
-
-    if (activeTab === "horarios") {
-      renderBarberScheduleEditor(view, state, barber, (msg) => persist(msg), `barbeiro:${barber.name}`);
+      return;
     }
 
     if (activeTab === "faturamento") {
       renderFinanceSection(view, state, () => persist(), barber.id);
+      return;
+    }
+
+    if (activeTab === "horarios") {
+      renderScheduleEditor(
+        view,
+        state,
+        barber,
+        currentDay,
+        (nextDay) => { currentDay = nextDay; render(); },
+        (msg) => persist(msg),
+        "barbeiro"
+      );
+      return;
     }
 
     if (activeTab === "logs") {
