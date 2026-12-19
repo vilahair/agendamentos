@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <title>VilaHair Barbearia — Painel do Barbeiro</title>
+  <link rel="icon" type="image/png" href="../assets/logo-vilahair.png" />
+  <link rel="stylesheet" href="../css/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <img id="logoImg" alt="Logo VilaHair Barbearia" src="../assets/logo-vilahair.png" />
+        <div>
+          <h1>VilaHair Barbearia</h1>
+          <p>Painel do Barbeiro</p>
+        </div>
+      </div>
+      <div class="controls" id="topbarControls"></div>
+    </header>
+
+    <div id="authView" class="card hidden"></div>
+    <nav class="tabs" id="tabsNav"></nav>
+    <main id="appView"></main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop"><div class="modal" id="modalBox"></div></div>
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/supabase-client.js"></script>
+  <script src="../js/domain.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/barbeiro.js"></script>
+</body>
+</html>
