@@ -1,13 +1,17 @@
 window.toast = function (msg) {
   const el = document.getElementById("toast");
   if (!el) return;
-  el.textContent = msg; el.style.display = "block";
+  el.textContent = msg;
+  el.style.display = "block";
   clearTimeout(window.toast._t);
-  window.toast._t = setTimeout(() => { el.style.display = "none"; }, 3400);
+  window.toast._t = setTimeout(() => {
+    el.style.display = "none";
+  }, 3400);
 };
 
 window.openModal = function (html) {
-  document.getElementById("modalBox").innerHTML = `<div class="sheet-handle"></div>${html}`;
+  document.getElementById("modalBox").innerHTML =
+    `<div class="sheet-handle"></div>${html}`;
   document.getElementById("modalBackdrop").style.display = "flex";
 };
 window.closeModal = function () {
@@ -20,7 +24,8 @@ document.getElementById("modalBackdrop")?.addEventListener("click", (e) => {
 const logoImg = document.getElementById("logoImg");
 if (logoImg) {
   logoImg.addEventListener("error", () => {
-    if (logoImg.src !== window.FALLBACK_LOGO_SVG) logoImg.src = window.FALLBACK_LOGO_SVG;
+    if (logoImg.src !== window.FALLBACK_LOGO_SVG)
+      logoImg.src = window.FALLBACK_LOGO_SVG;
   });
 }
 
@@ -33,21 +38,33 @@ window.bindElasticToggles = function (root) {
     btn.setAttribute("aria-pressed", String(next));
     btn.classList.toggle("is-on", next);
   };
-  root.querySelectorAll(".elastic-btn").forEach(btn => { btn.onclick = () => trigger(btn); });
-  root.querySelectorAll(".elastic-label").forEach(lbl => {
-    lbl.onclick = () => { const btn = root.querySelector("#" + lbl.dataset.target); if (btn) trigger(btn); };
+  root.querySelectorAll(".elastic-btn").forEach((btn) => {
+    btn.onclick = () => trigger(btn);
+  });
+  root.querySelectorAll(".elastic-label").forEach((lbl) => {
+    lbl.onclick = () => {
+      const btn = root.querySelector("#" + lbl.dataset.target);
+      if (btn) trigger(btn);
+    };
   });
 };
 
 window.bindHoldButtons = function (root = document) {
-  root.querySelectorAll(".hold-btn").forEach(btn => {
-    const ms = Number(btn.dataset.holdMs || 700), fill = btn.querySelector(".hold-fill");
-    let timer = null, start = 0;
-    const stop = () => { clearInterval(timer); timer = null; if (fill) fill.style.width = "0%"; };
+  root.querySelectorAll(".hold-btn").forEach((btn) => {
+    const ms = Number(btn.dataset.holdMs || 700),
+      fill = btn.querySelector(".hold-fill");
+    let timer = null,
+      start = 0;
+    const stop = () => {
+      clearInterval(timer);
+      timer = null;
+      if (fill) fill.style.width = "0%";
+    };
     const startHold = (e) => {
       if (btn.disabled) return;
       if (e.cancelable) e.preventDefault();
-      stop(); start = performance.now();
+      stop();
+      start = performance.now();
       timer = setInterval(() => {
         const pct = Math.min(100, ((performance.now() - start) / ms) * 100);
         if (fill) fill.style.width = pct + "%";
@@ -61,12 +78,15 @@ window.bindHoldButtons = function (root = document) {
     btn.addEventListener("pointerdown", startHold);
     btn.addEventListener("contextmenu", (e) => e.preventDefault());
     btn.addEventListener("selectstart", (e) => e.preventDefault());
-    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => btn.addEventListener(ev, stop));
+    ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
+      btn.addEventListener(ev, stop),
+    );
   });
 };
 
 window.syncSegmentedThumb = function (seg) {
-  const active = seg?.querySelector(".seg-btn.active"), thumb = seg?.querySelector(".seg-thumb");
+  const active = seg?.querySelector(".seg-btn.active"),
+    thumb = seg?.querySelector(".seg-thumb");
   if (!active || !thumb) return;
   thumb.style.width = active.offsetWidth + "px";
   thumb.style.transform = `translateX(${active.offsetLeft - 3}px)`;
@@ -90,7 +110,10 @@ window.renderLoginCard = function (title, onSuccess) {
   box.querySelector("#btnLogin").onclick = async () => {
     const email = box.querySelector("#loginEmail").value.trim();
     const password = box.querySelector("#loginPass").value;
-    const { error } = await window.sb.auth.signInWithPassword({ email, password });
+    const { error } = await window.sb.auth.signInWithPassword({
+      email,
+      password,
+    });
     if (error) return window.toast(error.message);
     box.classList.add("hidden");
     onSuccess();
@@ -100,7 +123,9 @@ window.renderLoginCard = function (title, onSuccess) {
     const password = box.querySelector("#loginPass").value;
     const { error } = await window.sb.auth.signUp({ email, password });
     if (error) return window.toast(error.message);
-    window.toast("Conta criada! Verifique seu e-mail se a confirmação estiver ativa.");
+    window.toast(
+      "Conta criada! Verifique seu e-mail se a confirmação estiver ativa.",
+    );
   };
 };
 
@@ -109,26 +134,43 @@ window.applyFinancePreset = function (st, preset) {
   const today = window.todayISO();
   st.filters = st.filters || {};
   st.filters.finPreset = preset;
-  if (preset === "dia") { st.filters.finStart = today; st.filters.finEnd = today; }
-  else if (preset === "semana") { st.filters.finStart = window.shiftISO(today, -6); st.filters.finEnd = today; }
-  else if (preset === "mes") { st.filters.finStart = today.slice(0, 8) + "01"; st.filters.finEnd = today; }
-  else if (preset === "ano") { st.filters.finStart = today.slice(0, 5) + "01-01"; st.filters.finEnd = today; }
-  else { st.filters.finStart = ""; st.filters.finEnd = ""; }
+  if (preset === "dia") {
+    st.filters.finStart = today;
+    st.filters.finEnd = today;
+  } else if (preset === "semana") {
+    st.filters.finStart = window.shiftISO(today, -6);
+    st.filters.finEnd = today;
+  } else if (preset === "mes") {
+    st.filters.finStart = today.slice(0, 8) + "01";
+    st.filters.finEnd = today;
+  } else if (preset === "ano") {
+    st.filters.finStart = today.slice(0, 5) + "01-01";
+    st.filters.finEnd = today;
+  } else {
+    st.filters.finStart = "";
+    st.filters.finEnd = "";
+  }
 };
 
 window.buildFinanceRows = function (st, fixedBarberId = null) {
-  const f = st.filters || {}, rows = [];
+  const f = st.filters || {},
+    rows = [];
   for (const a of st.appointments) {
     if (f.finStart && a.date < f.finStart) continue;
     if (f.finEnd && a.date > f.finEnd) continue;
     if (f.finClientId && a.clientId !== f.finClientId) continue;
-    for (const it of (a.items || [])) {
+    for (const it of a.items || []) {
       if (fixedBarberId && it.barberId !== fixedBarberId) continue;
-      if (!fixedBarberId && f.finBarber && it.barberId !== f.finBarber) continue;
+      if (!fixedBarberId && f.finBarber && it.barberId !== f.finBarber)
+        continue;
       if (f.finService && it.serviceId !== f.finService) continue;
-      const srv = st.services.find(s => s.id === it.serviceId);
-      const barb = st.barbers.find(b => b.id === it.barberId);
-      const price = Number(it.price != null ? it.price : window.computeServicePrice(st, it.serviceId, a.date).final);
+      const srv = st.services.find((s) => s.id === it.serviceId);
+      const barb = st.barbers.find((b) => b.id === it.barberId);
+      const price = Number(
+        it.price != null
+          ? it.price
+          : window.computeServicePrice(st, it.serviceId, a.date).final,
+      );
       rows.push({
         date: a.date,
         start: it.start || a.start,
@@ -138,24 +180,46 @@ window.buildFinanceRows = function (st, fixedBarberId = null) {
         personName: it.personName || a.clientName || "—",
         serviceName: srv ? srv.name : "Serviço",
         status: a.status,
-        price
+        price,
       });
     }
   }
-  return rows.sort((x, y) => `${y.date}T${y.start}`.localeCompare(`${x.date}T${x.start}`));
+  return rows.sort((x, y) =>
+    `${y.date}T${y.start}`.localeCompare(`${x.date}T${x.start}`),
+  );
 };
 
-window.renderFinanceSection = function (container, st, onChange, fixedBarberId = null) {
-  st.filters = st.filters || { finPreset: "custom", finStart: "", finEnd: "", finClientId: "", finService: "", finBarber: "" };
+window.renderFinanceSection = function (
+  container,
+  st,
+  onChange,
+  fixedBarberId = null,
+) {
+  st.filters = st.filters || {
+    finPreset: "custom",
+    finStart: "",
+    finEnd: "",
+    finClientId: "",
+    finService: "",
+    finBarber: "",
+  };
   const f = st.filters;
   const rows = window.buildFinanceRows(st, fixedBarberId);
-  const doneRows = rows.filter(r => r.status === "concluido");
-  const projRows = rows.filter(r => r.status === "agendado");
+  const doneRows = rows.filter((r) => r.status === "concluido");
+  const projRows = rows.filter((r) => r.status === "agendado");
   const doneSum = doneRows.reduce((s, r) => s + r.price, 0);
   const projSum = projRows.reduce((s, r) => s + r.price, 0);
   const avgTicket = doneRows.length ? doneSum / doneRows.length : 0;
-  const presets = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["ano", "Ano"], ["custom", "Tudo"]];
-  const fixedBarber = fixedBarberId ? st.barbers.find(b => b.id === fixedBarberId) : null;
+  const presets = [
+    ["dia", "Dia"],
+    ["semana", "Semana"],
+    ["mes", "Mês"],
+    ["ano", "Ano"],
+    ["custom", "Tudo"],
+  ];
+  const fixedBarber = fixedBarberId
+    ? st.barbers.find((b) => b.id === fixedBarberId)
+    : null;
 
   container.innerHTML = `
     <div class="card">
@@ -169,9 +233,9 @@ window.renderFinanceSection = function (container, st, onChange, fixedBarberId =
       <div class="grid-3">
         <div class="field"><label>Data inicial</label><input type="date" id="finStart" value="${f.finStart || ""}" /></div>
         <div class="field"><label>Data final</label><input type="date" id="finEnd" value="${f.finEnd || ""}" /></div>
-        ${!fixedBarberId ? `<div class="field"><label>Barbeiro</label><select id="finBarber"><option value="">Todos</option>${st.barbers.map(b => `<option value="${b.id}" ${f.finBarber === b.id ? "selected" : ""}>${b.name}</option>`).join("")}</select></div>` : ""}
-        <div class="field"><label>Serviço</label><select id="finService"><option value="">Todos</option>${st.services.map(s => `<option value="${s.id}" ${f.finService === s.id ? "selected" : ""}>${s.name}</option>`).join("")}</select></div>
-        <div class="field" style="${fixedBarberId ? "grid-column: span 2;" : ""}"><label>Cliente</label><select id="finClientId"><option value="">Todos</option>${st.clients.map(c => `<option value="${c.id}" ${f.finClientId === c.id ? "selected" : ""}>${c.name}</option>`).join("")}</select></div>
+        ${!fixedBarberId ? `<div class="field"><label>Barbeiro</label><select id="finBarber"><option value="">Todos</option>${st.barbers.map((b) => `<option value="${b.id}" ${f.finBarber === b.id ? "selected" : ""}>${b.name}</option>`).join("")}</select></div>` : ""}
+        <div class="field"><label>Serviço</label><select id="finService"><option value="">Todos</option>${st.services.map((s) => `<option value="${s.id}" ${f.finService === s.id ? "selected" : ""}>${s.name}</option>`).join("")}</select></div>
+        <div class="field" style="${fixedBarberId ? "grid-column: span 2;" : ""}"><label>Cliente</label><select id="finClientId"><option value="">Todos</option>${st.clients.map((c) => `<option value="${c.id}" ${f.finClientId === c.id ? "selected" : ""}>${c.name}</option>`).join("")}</select></div>
       </div>
       <div class="grid-3" style="margin-top:6px;">
         <div class="kpi"><div class="label">Faturado (concluído)</div><div class="value tabular">${window.fmtBRL(doneSum)}</div><div class="muted tabular">${doneRows.length} serviço(s)</div></div>
@@ -179,54 +243,68 @@ window.renderFinanceSection = function (container, st, onChange, fixedBarberId =
         <div class="kpi"><div class="label">Média por serviço concluído</div><div class="value tabular">${window.fmtBRL(avgTicket)}</div></div>
       </div>
       <div class="table-wrap">
-        ${rows.length ? `<table><thead><tr><th>Data / Horário</th><th>Barbeiro</th><th>Cliente / Pessoa</th><th>Serviço</th><th>Status</th><th class="num">Valor</th></tr></thead><tbody>${rows.map(r => `<tr><td class="tabular"><strong>${r.date}</strong><div class="muted">${r.start}–${r.end}</div></td><td>${r.barberName}</td><td>${r.clientName}${r.personName !== r.clientName ? `<div class="muted">Para: ${r.personName}</div>` : ""}</td><td>${r.serviceName}</td><td><span class="badge ${r.status === "concluido" ? "ok" : r.status === "frustrado" || r.status === "cancelado" ? "danger" : "gold"}">${r.status}</span></td><td class="num tabular"><strong>${window.fmtBRL(r.price)}</strong></td></tr>`).join("")}</tbody></table>` : `<p class="muted" style="margin-top:12px;">Nenhum atendimento encontrado para o filtro selecionado.</p>`}
+        ${rows.length ? `<table><thead><tr><th>Data / Horário</th><th>Barbeiro</th><th>Cliente / Pessoa</th><th>Serviço</th><th>Status</th><th class="num">Valor</th></tr></thead><tbody>${rows.map((r) => `<tr><td class="tabular"><strong>${r.date}</strong><div class="muted">${r.start}–${r.end}</div></td><td>${r.barberName}</td><td>${r.clientName}${r.personName !== r.clientName ? `<div class="muted">Para: ${r.personName}</div>` : ""}</td><td>${r.serviceName}</td><td><span class="badge ${r.status === "concluido" ? "ok" : r.status === "frustrado" || r.status === "cancelado" ? "danger" : "gold"}">${r.status}</span></td><td class="num tabular"><strong>${window.fmtBRL(r.price)}</strong></td></tr>`).join("")}</tbody></table>` : `<p class="muted" style="margin-top:12px;">Nenhum atendimento encontrado para o filtro selecionado.</p>`}
       </div>
     </div>
   `;
 
   const seg = container.querySelector("#finSeg");
   requestAnimationFrame(() => window.syncSegmentedThumb(seg));
-  seg.querySelectorAll(".seg-btn").forEach(btn => {
-    btn.onclick = () => { window.applyFinancePreset(st, btn.dataset.preset); onChange(); };
-  });
-  ["finStart", "finEnd", "finService", "finClientId", "finBarber"].forEach(id => {
-    const el = container.querySelector("#" + id);
-    if (el) el.onchange = (e) => {
-      if (id === "finStart" || id === "finEnd") st.filters.finPreset = "custom";
-      st.filters[id] = e.target.value;
+  seg.querySelectorAll(".seg-btn").forEach((btn) => {
+    btn.onclick = () => {
+      window.applyFinancePreset(st, btn.dataset.preset);
       onChange();
     };
   });
+  ["finStart", "finEnd", "finService", "finClientId", "finBarber"].forEach(
+    (id) => {
+      const el = container.querySelector("#" + id);
+      if (el)
+        el.onchange = (e) => {
+          if (id === "finStart" || id === "finEnd")
+            st.filters.finPreset = "custom";
+          st.filters[id] = e.target.value;
+          onChange();
+        };
+    },
+  );
 };
 
-// ==================== AGENDAMENTO MANUAL (BARBEIRO / ADMIN) ====================
-window.openManualBookingModal = function (st, { defaultBarberId = "", defaultDate = "", actor = "admin", onSave }) {
+// ==================== AGENDAMENTO MANUAL ====================
+window.openManualBookingModal = function (
+  st,
+  { defaultBarberId = "", defaultDate = "", actor = "admin", onSave },
+) {
+  if (!st.barbers.length) return window.toast("Cadastre ao menos um barbeiro.");
+  if (!st.services.length) return window.toast("Cadastre ao menos um serviço.");
+
   const minDate = window.todayISO();
-  const safeDate = defaultDate && defaultDate >= minDate ? defaultDate : minDate;
+  const safeDate =
+    defaultDate && defaultDate >= minDate ? defaultDate : minDate;
 
   window.openModal(`
     <h2>Marcar atendimento</h2>
     <div class="field">
       <label>Cliente</label>
       <select id="manClient">
-        ${st.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join("")}
+        ${st.clients.map((c) => `<option value="${c.id}">${c.name}</option>`).join("")}
         <option value="__avulso__">Cliente avulso (não cadastrado)</option>
       </select>
     </div>
-    <div class="field hidden" id="manAvulsoWrap">
+    <div class="field ${st.clients.length ? "hidden" : ""}" id="manAvulsoWrap">
       <label>Nome do cliente avulso</label>
       <input id="manAvulsoName" placeholder="Ex.: João Silva" />
     </div>
     <div class="field">
       <label>Barbeiro</label>
       <select id="manBarber">
-        ${st.barbers.map(b => `<option value="${b.id}" ${b.id === defaultBarberId ? "selected" : ""}>${b.name}</option>`).join("")}
+        ${st.barbers.map((b) => `<option value="${b.id}" ${b.id === defaultBarberId ? "selected" : ""}>${b.name}</option>`).join("")}
       </select>
     </div>
     <div class="field">
       <label>Serviço</label>
       <select id="manService">
-        ${st.services.map(s => `<option value="${s.id}">${s.name} — ${window.fmtBRL(window.computeServicePrice(st, s.id, safeDate).final)}</option>`).join("")}
+        ${st.services.map((s) => `<option value="${s.id}">${s.name} — ${window.fmtBRL(window.computeServicePrice(st, s.id, safeDate).final)}</option>`).join("")}
       </select>
     </div>
     <div class="grid-2">
@@ -241,37 +319,78 @@ window.openManualBookingModal = function (st, { defaultBarberId = "", defaultDat
 
   const cliSel = document.getElementById("manClient");
   const avulsoWrap = document.getElementById("manAvulsoWrap");
-  cliSel.onchange = () => avulsoWrap.classList.toggle("hidden", cliSel.value !== "__avulso__");
+  cliSel.onchange = () =>
+    avulsoWrap.classList.toggle("hidden", cliSel.value !== "__avulso__");
 
-  document.getElementById("saveManualBtn").onclick = () => {
+  document.getElementById("saveManualBtn").onclick = async () => {
     const cliVal = cliSel.value;
     const isAvulso = cliVal === "__avulso__";
-    const cli = isAvulso ? null : st.clients.find(c => c.id === cliVal);
-    const clientName = isAvulso ? (document.getElementById("manAvulsoName").value.trim() || "Cliente avulso") : cli.name;
-    const barb = st.barbers.find(b => b.id === document.getElementById("manBarber").value);
-    const srv = st.services.find(s => s.id === document.getElementById("manService").value);
+    const cli = isAvulso ? null : st.clients.find((c) => c.id === cliVal);
+    const clientName = isAvulso
+      ? document.getElementById("manAvulsoName").value.trim() ||
+        "Cliente avulso"
+      : cli?.name || "Cliente";
+    const barb = st.barbers.find(
+      (b) => b.id === document.getElementById("manBarber").value,
+    );
+    const srv = st.services.find(
+      (s) => s.id === document.getElementById("manService").value,
+    );
     const d = document.getElementById("manDate").value;
     const time = document.getElementById("manStart").value;
 
     if (!d || !time) return window.toast("Informe data e horário.");
-    if (window.isPastSlotForDate(d, time)) return window.toast("Esse horário já passou.");
+    if (window.isPastSlotForDate(d, time))
+      return window.toast("Esse horário já passou.");
 
     const price = window.computeServicePrice(st, srv.id, d).final;
-    const end = window.fromMin(window.toMin(time) + Number(srv.step1 || 0) + (Number(srv.step2 || 0) > 0 ? Number(srv.pause || 0) + Number(srv.step2) : 0));
+    const end = window.fromMin(
+      window.toMin(time) +
+        Number(srv.step1 || 0) +
+        (Number(srv.step2 || 0) > 0
+          ? Number(srv.pause || 0) + Number(srv.step2)
+          : 0),
+    );
 
     const appt = {
       id: "appt-" + Date.now(),
       clientId: cli ? cli.id : null,
       clientName,
-      whatsapp: cli ? (cli.whatsapp || "") : "",
+      whatsapp: cli ? cli.whatsapp || "" : "",
       date: d,
       start: time,
       end,
       status: "agendado",
       total: price,
       createdBy: actor,
-      items: [{ personKey: cli ? "owner" : "avulso", personName: clientName, serviceId: srv.id, barberId: barb.id, start: time, end, price }]
+      items: [
+        {
+          personKey: cli ? "owner" : "avulso",
+          personName: clientName,
+          serviceId: srv.id,
+          barberId: barb.id,
+          start: time,
+          end,
+          price,
+        },
+      ],
     };
+
+    if (window.sb) {
+      const { error } = await window.sb.from("appointments").insert({
+        id: appt.id,
+        client_id: appt.clientId,
+        client_name: appt.clientName,
+        whatsapp: appt.whatsapp,
+        date: appt.date,
+        start_time: appt.start,
+        end_time: appt.end,
+        status: appt.status,
+        total: appt.total,
+        items: appt.items,
+      });
+      if (error) return window.toast("Erro ao salvar no Supabase: " + error.message);
+    }
 
     st.appointments.push(appt);
     window.addLogEntry(st, {
@@ -280,7 +399,7 @@ window.openManualBookingModal = function (st, { defaultBarberId = "", defaultDat
       message: `${actor === "admin" ? "Admin" : barb.name} marcou ${clientName} (${srv.name} ${window.fmtBRL(price)}) em ${d} ${time}–${end} com ${barb.name}.`,
       barberIds: [barb.id],
       clientId: cli ? cli.id : null,
-      appointmentId: appt.id
+      appointmentId: appt.id,
     });
 
     window.closeModal();
@@ -288,63 +407,89 @@ window.openManualBookingModal = function (st, { defaultBarberId = "", defaultDat
   };
 };
 
-// ==================== EDITOR DE HORÁRIOS (LAYOUT ORIGINAL APROVADO) ====================
+// ==================== EDITOR DE HORÁRIOS (POR DIA DA SEMANA + PONTUAL) ====================
 window.ensureBarberSchedule = function (st, barber) {
-  if (!barber.schedule) {
-    barber.schedule = {
-      closed: false,
-      openHour: st.rules?.openHour || "09:00",
-      closeHour: st.rules?.closeHour || "19:00",
-      pauses: Array.isArray(st.rules?.defaultPauses) ? JSON.parse(JSON.stringify(st.rules.defaultPauses)) : [{ start: "13:00", end: "14:00" }],
-      dayOverrides: {}
-    };
-  }
-  if (!Array.isArray(barber.schedule.pauses)) barber.schedule.pauses = [];
-  if (!barber.schedule.dayOverrides) barber.schedule.dayOverrides = {};
+  barber.schedule = window.normalizeSchedule(barber.schedule, st.rules);
   return barber.schedule;
 };
 
-window.renderScheduleEditor = function (container, st, barber, ovDate, onChangeDay, onSave, actor = "barbeiro") {
+window.renderScheduleEditor = function (
+  container,
+  st,
+  barber,
+  ovDate,
+  onChangeDay,
+  onSave,
+  actor = "barbeiro",
+) {
   const sch = window.ensureBarberSchedule(st, barber);
   const safeDate = ovDate || window.todayISO();
-  const ov = sch.dayOverrides[safeDate] || { closed: false, openHour: sch.openHour, closeHour: sch.closeHour, pauses: [] };
-  if (!Array.isArray(ov.pauses)) ov.pauses = [];
+  const activeWeekdayKey = container.dataset.weekday || window.getWeekdayKey(safeDate);
+  const wk = sch.weekly[activeWeekdayKey] || {
+    closed: false,
+    openHour: sch.openHour,
+    closeHour: sch.closeHour,
+    pauses: [],
+  };
+  const ov = sch.dayOverrides[safeDate] || {
+    closed: false,
+    openHour: wk.openHour || sch.openHour,
+    closeHour: wk.closeHour || sch.closeHour,
+    pauses: [],
+  };
 
   container.innerHTML = `
     <div class="grid-2">
       <div class="card">
-        <h2>Horário padrão — ${barber.name}</h2>
-        ${window.elasticToggleHTML("schClosedBtn", !!sch.closed, "Fechar agenda por completo")}
-        <div class="field"><label>Início</label><input type="time" id="schOpen" value="${sch.openHour}" step="900" /></div>
-        <div class="field"><label>Fim</label><input type="time" id="schClose" value="${sch.closeHour}" step="900" /></div>
-        <h3>Pausas</h3>
-        ${(sch.pauses || []).map((p, i) => `
+        <h2>Horário por dia da semana — ${barber.name}</h2>
+        <div class="row" style="margin-bottom:12px; flex-wrap:wrap;">
+          ${window.WEEKDAY_KEYS.map(
+            (k) => `
+            <button type="button" class="tab-btn ${k === activeWeekdayKey ? "active" : ""}" data-wk-pick="${k}">
+              ${window.WEEKDAY_LABELS[k].slice(0, 3)}${sch.weekly[k]?.closed ? " (Folga)" : ""}
+            </button>
+          `,
+          ).join("")}
+        </div>
+        ${window.elasticToggleHTML("wkClosedBtn", !!wk.closed, `Folga / fechado toda ${window.WEEKDAY_LABELS[activeWeekdayKey]}`)}
+        <div class="field"><label>Início (${window.WEEKDAY_LABELS[activeWeekdayKey]})</label><input type="time" id="wkOpen" value="${wk.openHour}" step="900" /></div>
+        <div class="field"><label>Fim (${window.WEEKDAY_LABELS[activeWeekdayKey]})</label><input type="time" id="wkClose" value="${wk.closeHour}" step="900" /></div>
+        <h3>Pausas desta ${window.WEEKDAY_LABELS[activeWeekdayKey]}</h3>
+        ${(wk.pauses || [])
+          .map(
+            (p, i) => `
           <div class="row" style="margin-bottom:8px;">
             <span class="badge tabular">${p.start}–${p.end}</span>
-            <button type="button" class="danger" data-rem-std="${i}">Remover</button>
+            <button type="button" class="danger" data-rem-wk="${i}">Remover</button>
           </div>
-        `).join("")}
+        `,
+          )
+          .join("")}
         <div class="row" style="margin-bottom:12px;">
-          <input type="time" id="pStart" value="13:00" step="900" />
-          <input type="time" id="pEnd" value="14:00" step="900" />
-          <button type="button" id="addPauseBtn">+ Pausa</button>
+          <input type="time" id="wkPStart" value="13:00" step="900" />
+          <input type="time" id="wkPEnd" value="14:00" step="900" />
+          <button type="button" id="addWkPauseBtn">+ Pausa</button>
         </div>
-        <button type="button" class="primary" id="saveSchBtn">Salvar padrão</button>
+        <button type="button" class="primary" id="saveWkBtn">Salvar ${window.WEEKDAY_LABELS[activeWeekdayKey]}</button>
       </div>
 
       <div class="card">
-        <h2>Ajuste pontual por dia</h2>
+        <h2>Ajuste pontual por data</h2>
         <div class="field"><label>Dia</label><input type="date" id="ovDateInput" value="${safeDate}" /></div>
-        ${window.elasticToggleHTML("ovClosedBtn", !!ov.closed, "Fechar este dia")}
+        ${window.elasticToggleHTML("ovClosedBtn", !!ov.closed, "Fechar este dia específico")}
         <div class="field"><label>Início</label><input type="time" id="ovOpen" value="${ov.openHour}" step="900" /></div>
         <div class="field"><label>Fim</label><input type="time" id="ovClose" value="${ov.closeHour}" step="900" /></div>
         <h3>Pausas deste dia</h3>
-        ${(ov.pauses || []).map((p, i) => `
+        ${(ov.pauses || [])
+          .map(
+            (p, i) => `
           <div class="row" style="margin-bottom:8px;">
             <span class="badge tabular">${p.start}–${p.end}</span>
             <button type="button" class="danger" data-rem-ov="${i}">Remover</button>
           </div>
-        `).join("")}
+        `,
+          )
+          .join("")}
         <div class="row" style="margin-bottom:12px;">
           <input type="time" id="ovPStart" value="15:00" step="900" />
           <input type="time" id="ovPEnd" value="15:30" step="900" />
@@ -357,49 +502,108 @@ window.renderScheduleEditor = function (container, st, barber, ovDate, onChangeD
 
   window.bindElasticToggles(container);
 
-  container.querySelector("#addPauseBtn").onclick = () => {
-    const p = { start: container.querySelector("#pStart").value, end: container.querySelector("#pEnd").value };
-    if (!p.start || !p.end || window.toMin(p.end) <= window.toMin(p.start)) return window.toast("Informe uma pausa válida.");
-    sch.pauses.push(p);
-    window.addLogEntry(st, { type: "horario", actor, message: `Pausa padrão ${p.start}–${p.end} adicionada para ${barber.name}.`, barberIds: [barber.id] });
+  container.querySelectorAll("[data-wk-pick]").forEach((btn) => {
+    btn.onclick = () => {
+      container.dataset.weekday = btn.dataset.wkPick;
+      window.renderScheduleEditor(
+        container,
+        st,
+        barber,
+        safeDate,
+        onChangeDay,
+        onSave,
+        actor,
+      );
+    };
+  });
+
+  container.querySelector("#addWkPauseBtn").onclick = () => {
+    const p = {
+      start: container.querySelector("#wkPStart").value,
+      end: container.querySelector("#wkPEnd").value,
+    };
+    if (!p.start || !p.end || window.toMin(p.end) <= window.toMin(p.start))
+      return window.toast("Informe uma pausa válida.");
+    sch.weekly[activeWeekdayKey].pauses.push(p);
+    window.addLogEntry(st, {
+      type: "horario",
+      actor,
+      message: `Pausa ${p.start}–${p.end} adicionada (${window.WEEKDAY_LABELS[activeWeekdayKey]}) para ${barber.name}.`,
+      barberIds: [barber.id],
+    });
     onSave("Pausa adicionada.");
   };
 
-  container.querySelectorAll("[data-rem-std]").forEach(btn => {
+  container.querySelectorAll("[data-rem-wk]").forEach((btn) => {
     btn.onclick = () => {
-      sch.pauses.splice(Number(btn.dataset.remStd), 1);
-      window.addLogEntry(st, { type: "horario", actor, message: `Pausa padrão removida de ${barber.name}.`, barberIds: [barber.id] });
+      sch.weekly[activeWeekdayKey].pauses.splice(Number(btn.dataset.remWk), 1);
+      window.addLogEntry(st, {
+        type: "horario",
+        actor,
+        message: `Pausa removida (${window.WEEKDAY_LABELS[activeWeekdayKey]}) de ${barber.name}.`,
+        barberIds: [barber.id],
+      });
       onSave("Pausa removida.");
     };
   });
 
-  container.querySelector("#saveSchBtn").onclick = () => {
-    sch.closed = container.querySelector("#schClosedBtn").getAttribute("aria-pressed") === "true";
-    sch.openHour = container.querySelector("#schOpen").value || "09:00";
-    sch.closeHour = container.querySelector("#schClose").value || "19:00";
-    window.addLogEntry(st, { type: "horario", actor, message: `Horário padrão de ${barber.name} atualizado.`, barberIds: [barber.id] });
-    onSave("Horário padrão salvo.");
+  container.querySelector("#saveWkBtn").onclick = () => {
+    sch.weekly[activeWeekdayKey] = {
+      closed:
+        container.querySelector("#wkClosedBtn").getAttribute("aria-pressed") ===
+        "true",
+      openHour: container.querySelector("#wkOpen").value || "09:00",
+      closeHour: container.querySelector("#wkClose").value || "19:00",
+      pauses: sch.weekly[activeWeekdayKey]?.pauses || [],
+    };
+    window.addLogEntry(st, {
+      type: "horario",
+      actor,
+      message: `${window.WEEKDAY_LABELS[activeWeekdayKey]} de ${barber.name} atualizada.`,
+      barberIds: [barber.id],
+    });
+    onSave(`${window.WEEKDAY_LABELS[activeWeekdayKey]} salva.`);
   };
 
   container.querySelector("#ovDateInput").onchange = (e) => {
-    if (typeof onChangeDay === "function") onChangeDay(e.target.value || window.todayISO());
+    if (typeof onChangeDay === "function")
+      onChangeDay(e.target.value || window.todayISO());
   };
 
   container.querySelector("#addOvPauseBtn").onclick = () => {
     if (!sch.dayOverrides[safeDate]) {
-      sch.dayOverrides[safeDate] = { closed: false, openHour: sch.openHour, closeHour: sch.closeHour, pauses: [] };
+      sch.dayOverrides[safeDate] = {
+        closed: false,
+        openHour: wk.openHour || sch.openHour,
+        closeHour: wk.closeHour || sch.closeHour,
+        pauses: [],
+      };
     }
-    const p = { start: container.querySelector("#ovPStart").value, end: container.querySelector("#ovPEnd").value };
-    if (!p.start || !p.end || window.toMin(p.end) <= window.toMin(p.start)) return window.toast("Informe uma pausa válida.");
+    const p = {
+      start: container.querySelector("#ovPStart").value,
+      end: container.querySelector("#ovPEnd").value,
+    };
+    if (!p.start || !p.end || window.toMin(p.end) <= window.toMin(p.start))
+      return window.toast("Informe uma pausa válida.");
     sch.dayOverrides[safeDate].pauses.push(p);
-    window.addLogEntry(st, { type: "horario", actor, message: `Pausa em ${safeDate} (${p.start}–${p.end}) adicionada para ${barber.name}.`, barberIds: [barber.id] });
+    window.addLogEntry(st, {
+      type: "horario",
+      actor,
+      message: `Pausa em ${safeDate} (${p.start}–${p.end}) adicionada para ${barber.name}.`,
+      barberIds: [barber.id],
+    });
     onSave("Pausa do dia adicionada.");
   };
 
-  container.querySelectorAll("[data-rem-ov]").forEach(btn => {
+  container.querySelectorAll("[data-rem-ov]").forEach((btn) => {
     btn.onclick = () => {
       sch.dayOverrides[safeDate]?.pauses.splice(Number(btn.dataset.remOv), 1);
-      window.addLogEntry(st, { type: "horario", actor, message: `Pausa removida de ${barber.name} em ${safeDate}.`, barberIds: [barber.id] });
+      window.addLogEntry(st, {
+        type: "horario",
+        actor,
+        message: `Pausa removida de ${barber.name} em ${safeDate}.`,
+        barberIds: [barber.id],
+      });
       onSave("Pausa do dia removida.");
     };
   });
@@ -407,12 +611,19 @@ window.renderScheduleEditor = function (container, st, barber, ovDate, onChangeD
   container.querySelector("#saveOvBtn").onclick = () => {
     const prev = sch.dayOverrides[safeDate] || { pauses: [] };
     sch.dayOverrides[safeDate] = {
-      closed: container.querySelector("#ovClosedBtn").getAttribute("aria-pressed") === "true",
+      closed:
+        container.querySelector("#ovClosedBtn").getAttribute("aria-pressed") ===
+        "true",
       openHour: container.querySelector("#ovOpen").value || sch.openHour,
       closeHour: container.querySelector("#ovClose").value || sch.closeHour,
-      pauses: prev.pauses || []
+      pauses: prev.pauses || [],
     };
-    window.addLogEntry(st, { type: "horario", actor, message: `Dia ${safeDate} atualizado para ${barber.name}.`, barberIds: [barber.id] });
+    window.addLogEntry(st, {
+      type: "horario",
+      actor,
+      message: `Dia ${safeDate} atualizado para ${barber.name}.`,
+      barberIds: [barber.id],
+    });
     onSave("Ajuste do dia salvo.");
   };
 };
