@@ -204,6 +204,55 @@ window.renderLoginCard = function (title, onSuccess) {
   };
 };
 
+window.forcePasswordChange = function () {
+  return new Promise((resolve) => {
+    const box = document.getElementById("authView");
+    box.classList.remove("hidden");
+    box.innerHTML = `
+      <h2>Crie sua nova senha</h2>
+      <p class='muted' style='margin-bottom:12px;'>Este é o seu primeiro acesso. Por segurança, escolha uma senha nova para continuar.</p>
+      <div class='grid-2'>
+        <div class='field'><label>Nova senha</label><input type='password' id='newPass1' placeholder='Mínimo 8 caracteres' autocomplete='new-password' /></div>
+        <div class='field'><label>Repita a nova senha</label><input type='password' id='newPass2' autocomplete='new-password' /></div>
+      </div>
+      <div class='row'>
+        <button class='primary' id='btnNewPass'>Salvar nova senha</button>
+        <button class='ghost' id='btnNewPassOut'>Sair</button>
+      </div>
+    `;
+
+    box.querySelector("#btnNewPassOut").onclick = async () => {
+      await window.sb.auth.signOut();
+      location.reload();
+    };
+
+    box.querySelector("#btnNewPass").onclick = async () => {
+      const p1 = box.querySelector("#newPass1").value;
+      const p2 = box.querySelector("#newPass2").value;
+      if (p1.length < 8)
+        return window.toast("A senha precisa ter no mínimo 8 caracteres.");
+      if (p1 !== p2) return window.toast("As senhas não são iguais.");
+
+      const { error } = await window.sb.auth.updateUser({ password: p1 });
+      if (error) {
+        const msg = /different from the old/i.test(error.message)
+          ? "A nova senha precisa ser diferente da senha padrão."
+          : error.message;
+        return window.toast(msg);
+      }
+
+      const { error: e2 } = await window.sb.rpc("clear_must_change_password");
+      if (e2)
+        return window.toast("Senha alterada, mas houve um erro: " + e2.message);
+
+      box.classList.add("hidden");
+      box.innerHTML = "";
+      window.toast("Senha alterada com sucesso!");
+      resolve();
+    };
+  });
+};
+
 // ==================== FATURAMENTO COMPARTILHADO ====================
 window.applyFinancePreset = function (st, preset) {
   const today = window.todayISO();
