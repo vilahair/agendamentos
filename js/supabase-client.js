@@ -10,7 +10,9 @@ window.isSupabaseConfigured = function () {
     !url.includes("SEU-PROJETO") &&
     key.length > 25 &&
     !key.includes("SUA-ANON-KEY") &&
-    Boolean(window.supabase && typeof window.supabase.createClient === "function")
+    Boolean(
+      window.supabase && typeof window.supabase.createClient === "function",
+    )
   );
 };
 
@@ -24,7 +26,7 @@ window.sb = window.isSupabaseConfigured()
           autoRefreshToken: true,
           detectSessionInUrl: true,
         },
-      }
+      },
     )
   : null;
 
@@ -67,18 +69,17 @@ window.requireAuthRole = async function (allowedRoles, loginCallback) {
     return null;
   }
 
-  if (!allowedRoles.includes(profile.role)) {
+  const role = profile.role || "cliente";
+  profile.role = role;
+
+  if (!allowedRoles.includes(role)) {
     const pathname = window.location.pathname;
     const base =
       pathname.includes("/barbeiro/") || pathname.includes("/admin/")
         ? "../"
         : "./";
     const dest =
-      profile.role === "admin"
-        ? "admin/"
-        : profile.role === "barbeiro"
-          ? "barbeiro/"
-          : "";
+      role === "admin" ? "admin/" : role === "barbeiro" ? "barbeiro/" : "";
     window.location.href = base + dest;
     return null;
   }
