@@ -49,6 +49,7 @@
       ["servicos", "Serviços e reajustes"],
       ["equipe", "Equipe e horários"],
       ["agendar_admin", "Marcar atendimento"],
+      ["usuarios", "Usuários"],
       ["logs", `Registros (${state.logs.length})`],
     ];
     const nav = document.getElementById("tabsNav");
@@ -110,7 +111,7 @@
                         <strong class="tabular">${a.start}–${a.end} • ${a.clientName}</strong>
                         <span class="badge ${a.status === "concluido" ? "ok" : a.status === "agendado" ? "gold" : "danger"}">${a.status}</span>
                       </div>
-                      <div class="muted tabular">${fmtBRL(a.total)}</div>
+                      <div class='muted tabular'>${fmtBRL(a.total)}</div>${window.vhBookedBy(a)}
                       ${a.status === "agendado" ? `<div class="row" style="margin-top:6px;"><button class="ok" style="min-height:32px; padding:4px 9px; font-size:0.78rem;" onclick="admDone('${a.id}')">Concluir</button><button class="danger" style="min-height:32px; padding:4px 9px; font-size:0.78rem;" onclick="admFrust('${a.id}')">Frustrar</button></div>` : ""}
                     </div>
                   `,
@@ -387,7 +388,9 @@
             }
           </div>
         </div>
-        <div id="admScheduleHost"></div>
+        <div id='admServicesHost'></div>
+        <div id='admRulesHost'></div>
+        <div id='admScheduleHost'></div>
       `;
 
       view.querySelector("#btnAddBarb").onclick = async () => {
@@ -462,6 +465,19 @@
       });
 
       if (targetBarber) {
+        window.vhRenderBarberServices(
+          view.querySelector("#admServicesHost"),
+          state,
+          targetBarber,
+        );
+        window.vhRenderBookingRules(
+          view.querySelector("#admRulesHost"),
+          state,
+          targetBarber,
+        );
+      }
+
+      if (targetBarber) {
         renderScheduleEditor(
           view.querySelector("#admScheduleHost"),
           state,
@@ -486,9 +502,14 @@
       return;
     }
 
+    if (activeTab === "usuarios") {
+      window.vhRenderUsersTab(view, state);
+      return;
+    }
+
     if (activeTab === "logs") {
       const logs = state.logs.filter((l) => l.type !== "sistema");
-      view.innerHTML = `<div class="card"><h2>Registros globais</h2>${logs.length ? `<div class="logs-grid">${logs.map((l) => `<div class="item-box"><span class="badge gold">${l.type} • ${l.actor}</span><p style="margin-top:6px;">${l.message}</p></div>`).join("")}</div>` : `<p class="muted">Sem registros.</p>`}</div>`;
+      view.innerHTML = `<div class='card'><h2>Registros globais</h2>${logs.length ? `<div class='logs-grid'>${logs.map((l) => `<div class='item-box'><span class='badge gold'>${l.type} • ${window.vhActorLabel(l.actor)}</span><p style='margin-top:6px;'>${l.message}</p></div>`).join("")}</div>` : `<p class='muted'>Sem registros.</p>`}</div>`;
     }
   }
 
