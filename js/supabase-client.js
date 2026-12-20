@@ -97,5 +97,10 @@ window.requireAuthRole = async function (allowedRoles, loginCallback) {
     }
   } catch {}
 
+  if (profile.must_change_password === true) {
+    await window.forcePasswordChange();
+    profile.must_change_password = false;
+  }
+
   return { mode: "supabase", user: session.user, profile };
 };
