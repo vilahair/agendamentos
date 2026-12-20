@@ -15,13 +15,13 @@ window.FALLBACK_LOGO_SVG =
 
 window.WEEKDAY_KEYS = ["0", "1", "2", "3", "4", "5", "6"];
 window.WEEKDAY_LABELS = {
-  "0": "Domingo",
-  "1": "Segunda",
-  "2": "Terça",
-  "3": "Quarta",
-  "4": "Quinta",
-  "5": "Sexta",
-  "6": "Sábado",
+  0: "Domingo",
+  1: "Segunda",
+  2: "Terça",
+  3: "Quarta",
+  4: "Quinta",
+  5: "Sexta",
+  6: "Sábado",
 };
 
 window.buildDefaultWeekly = function (openHour = "09:00", closeHour = "19:00") {
@@ -145,7 +145,9 @@ window.shiftISO = (baseISO, deltaDays) => {
 window.getWeekdayKey = (dateStr) =>
   String(new Date((dateStr || window.todayISO()) + "T12:00:00").getDay());
 window.toMin = (hhmm) => {
-  const [h, m] = String(hhmm || "00:00").split(":").map(Number);
+  const [h, m] = String(hhmm || "00:00")
+    .split(":")
+    .map(Number);
   return (h || 0) * 60 + (m || 0);
 };
 window.fromMin = (min) =>
@@ -218,10 +220,7 @@ window.syncFromSupabase = async function (st, auth) {
 
   const [barbersRes, servicesRes, pricingRes, apptsRes, logsRes] =
     await Promise.all([
-      window.sb
-        .from("barbers")
-        .select("*")
-        .order("name", { ascending: true }),
+      window.sb.from("barbers").select("*").order("name", { ascending: true }),
       window.sb.from("services").select("*"),
       window.sb.from("pricing_state").select("*").limit(1),
       window.sb.from("appointments").select("*"),
@@ -260,7 +259,11 @@ window.syncFromSupabase = async function (st, auth) {
     }));
   }
 
-  if (!pricingRes.error && Array.isArray(pricingRes.data) && pricingRes.data[0]) {
+  if (
+    !pricingRes.error &&
+    Array.isArray(pricingRes.data) &&
+    pricingRes.data[0]
+  ) {
     const p = pricingRes.data[0];
     const data = p.state || p.data || p;
     st.pricing = {
@@ -296,7 +299,7 @@ window.syncFromSupabase = async function (st, auth) {
     st.logs = logsRes.data.map((l) => ({
       id: l.id,
       at: l.created_at || l.at || new Date().toISOString(),
-      type: l.type || "info",
+      type: l.log_type || l.type || "info",
       actor: l.actor || "sistema",
       message: l.message || "",
       barberIds: Array.isArray(l.barber_ids || l.barberIds)
@@ -327,15 +330,18 @@ window.addLogEntry = function (st, entry) {
       .from("activity_logs")
       .insert({
         id: item.id,
-        type: item.type,
+        log_type: item.type,
         actor: item.actor,
         message: item.message,
         barber_ids: item.barberIds,
         client_id: item.clientId,
         appointment_id: item.appointmentId,
       })
-      .then(() => {});
+      .then(({ error }) => {
+        if (error) console.error("Erro ao gravar log:", error.message);
+      });
   }
+
   return item;
 };
 
@@ -447,21 +453,26 @@ window.getFree15MinStarts = function (
     for (const it of a.items || []) {
       if (it.barberId === barberId) {
         const s = st.services.find((x) => x.id === it.serviceId);
-        if (s) busy.push(...window.getServiceIntervals(window.toMin(it.start), s));
+        if (s)
+          busy.push(...window.getServiceIntervals(window.toMin(it.start), s));
       }
     }
   }
   extra.forEach((it, i) => {
     if (i !== skipIdx && it.barberId === barberId && it.start) {
       const s = st.services.find((x) => x.id === it.serviceId);
-      if (s) busy.push(...window.getServiceIntervals(window.toMin(it.start), s));
+      if (s)
+        busy.push(...window.getServiceIntervals(window.toMin(it.start), s));
     }
   });
   const out = [];
   for (let t = openM; t < closeM; t += 15) {
     if (dateStr === now.date && t < now.minutes) continue;
     const segs = window.getServiceIntervals(t, srv);
-    if (segs[segs.length - 1][1] <= closeM && !window.intervalsOverlap(segs, busy))
+    if (
+      segs[segs.length - 1][1] <= closeM &&
+      !window.intervalsOverlap(segs, busy)
+    )
       out.push(window.fromMin(t));
   }
   return out;
