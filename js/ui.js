@@ -425,11 +425,9 @@ window.openManualBookingModal = function (
         ${st.barbers.map((b) => `<option value="${b.id}" ${b.id === defaultBarberId ? "selected" : ""}>${b.name}</option>`).join("")}
       </select>
     </div>
-    <div class="field">
+    <div class='field'>
       <label>Serviço</label>
-      <select id="manService">
-        ${st.services.map((s) => `<option value="${s.id}">${s.name} — ${window.fmtBRL(window.computeServicePrice(st, s.id, safeDate).final)}</option>`).join("")}
-      </select>
+      <select id='manService'></select>
     </div>
     <div class="grid-2">
       <div class="field"><label>Data</label><input type="date" id="manDate" value="${safeDate}" min="${minDate}" /></div>
@@ -445,6 +443,19 @@ window.openManualBookingModal = function (
   const avulsoWrap = document.getElementById("manAvulsoWrap");
   cliSel.onchange = () =>
     avulsoWrap.classList.toggle("hidden", cliSel.value !== "__avulso__");
+  const barbSel = document.getElementById("manBarber");
+  const srvSel = document.getElementById("manService");
+  const fillServices = () => {
+    const list = window.vhServicesFor(st, barbSel.value, { includeOff: true });
+    srvSel.innerHTML = list
+      .map(
+        (s) =>
+          `<option value='${s.id}'>${s.name}${s._off ? " (desativado para este barbeiro)" : ""} — ${window.fmtBRL(window.computeServicePrice(st, s.id, safeDate).final)}</option>`,
+      )
+      .join("");
+  };
+  barbSel.onchange = fillServices;
+  fillServices();
 
   document.getElementById("saveManualBtn").onclick = async () => {
     const cliVal = cliSel.value;
@@ -460,6 +471,7 @@ window.openManualBookingModal = function (
     const srv = st.services.find(
       (s) => s.id === document.getElementById("manService").value,
     );
+    if (!srv) return window.toast("Este barbeiro não tem serviços ativos.");
     const d = document.getElementById("manDate").value;
     const time = document.getElementById("manStart").value;
 
@@ -486,7 +498,7 @@ window.openManualBookingModal = function (
       end,
       status: "agendado",
       total: price,
-      createdBy: actor,
+      createdBy: actor === "admin" ? window.vhAdminLabel() : actor,
       items: [
         {
           personKey: cli ? "owner" : "avulso",
@@ -512,6 +524,7 @@ window.openManualBookingModal = function (
         status: appt.status,
         total: appt.total,
         items: appt.items,
+        created_by: appt.createdBy || null,
       });
       if (error)
         return window.toast("Erro ao salvar no Supabase: " + error.message);
@@ -521,7 +534,10 @@ window.openManualBookingModal = function (
     window.addLogEntry(st, {
       type: "agendamento",
       actor: actor === "admin" ? "admin" : "barbeiro",
-      message: `${actor === "admin" ? "Admin" : barb.name} marcou ${clientName} (${srv.name} ${window.fmtBRL(price)}) em ${d} ${time}–${end} com ${barb.name}.`,
+      message:
+        actor === "admin"
+          ? `Agendado por ${window.vhAdminLabel()}: ${clientName} (${srv.name} ${window.fmtBRL(price)}) em ${d} ${time}–${end} com ${barb.name}.`
+          : `${barb.name} marcou ${clientName} (${srv.name} ${window.fmtBRL(price)}) em ${d} ${time}–${end} com ${barb.name}.`,
       barberIds: [barb.id],
       clientId: cli ? cli.id : null,
       appointmentId: appt.id,
