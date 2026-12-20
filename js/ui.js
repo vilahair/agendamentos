@@ -97,9 +97,11 @@ window.renderLoginCard = function (title, onSuccess) {
   box.classList.remove("hidden");
   box.innerHTML = `
     <h2>${title}</h2>
-    <p class="muted" style="margin-bottom:12px;">Entre com sua conta cadastrada no Supabase.</p>
+    <p class="muted" id="loginHint" style="margin-bottom:12px;">Entre com seu e-mail e senha.</p>
     <div class="grid-2">
-      <div class="field"><label>E-mail</label><input type="email" id="loginEmail" placeholder="voce@email.com" /></div>
+      <div class="field signup-only hidden"><label>Nome completo</label><input type="text" id="signName" placeholder="Seu nome" autocomplete="name" /></div>
+      <div class="field signup-only hidden"><label>WhatsApp (com DDD)</label><input type="tel" id="signWhats" placeholder="(11) 99999-9999" autocomplete="tel" /></div>
+      <div class="field"><label>E-mail</label><input type="email" id="loginEmail" placeholder="voce@email.com" autocomplete="email" /></div>
       <div class="field"><label>Senha</label><input type="password" id="loginPass" placeholder="••••••••" /></div>
     </div>
     <div class="row">
@@ -107,7 +109,27 @@ window.renderLoginCard = function (title, onSuccess) {
       <button class="ghost" id="btnSignup">Criar conta</button>
     </div>
   `;
-  box.querySelector("#btnLogin").onclick = async () => {
+
+  let mode = "login";
+  const btnLogin = box.querySelector("#btnLogin");
+  const btnSignup = box.querySelector("#btnSignup");
+
+  const setMode = (m) => {
+    mode = m;
+    const signup = m === "signup";
+    box
+      .querySelectorAll(".signup-only")
+      .forEach((el) => el.classList.toggle("hidden", !signup));
+    box.querySelector("#loginHint").textContent = signup
+      ? "Preencha seus dados para criar a conta."
+      : "Entre com seu e-mail e senha.";
+    btnLogin.textContent = signup ? "Já tenho conta" : "Entrar";
+    btnLogin.className = signup ? "ghost" : "primary";
+    btnSignup.className = signup ? "primary" : "ghost";
+  };
+
+  btnLogin.onclick = async () => {
+    if (mode === "signup") return setMode("login");
     const email = box.querySelector("#loginEmail").value.trim();
     const password = box.querySelector("#loginPass").value;
     if (!email || !password) return window.toast("Informe e-mail e senha.");
@@ -124,12 +146,39 @@ window.renderLoginCard = function (title, onSuccess) {
     box.classList.add("hidden");
     onSuccess();
   };
-  box.querySelector("#btnSignup").onclick = async () => {
+
+  btnSignup.onclick = async () => {
+    if (mode === "login") return setMode("signup");
+
+    const name = box.querySelector("#signName").value.trim();
+    const digits = box.querySelector("#signWhats").value.replace(/\D/g, "");
     const email = box.querySelector("#loginEmail").value.trim();
     const password = box.querySelector("#loginPass").value;
-    if (!email || password.length < 6)
-      return window.toast("Informe e-mail e senha (mínimo 6 caracteres).");
-    const { data, error } = await window.sb.auth.signUp({ email, password });
+
+    if (name.length < 3) return window.toast("Informe seu nome completo.");
+    if (digits.length < 10 || digits.length > 13)
+      return window.toast("Informe um WhatsApp válido, com DDD.");
+    if (!email) return window.toast("Informe seu e-mail.");
+    if (password.length < 6)
+      return window.toast("A senha precisa ter no mínimo 6 caracteres.");
+
+    const whatsapp = "+" + (digits.length <= 11 ? "55" + digits : digits);
+
+    // Raiz do site (sem /admin/ ou /barbeiro/), para o link do e-mail abrir certo
+    const root =
+      window.location.origin +
+      window.location.pathname
+        .replace(/(admin|barbeiro)\/(index\.html)?$/, "")
+        .replace(/index\.html$/, "");
+
+    const { data, error } = await window.sb.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { full_name: name, whatsapp },
+        emailRedirectTo: root,
+      },
+    });
     if (error) return window.toast(error.message);
 
     // E-mail já cadastrado (o Supabase devolve usuário sem identidades)
@@ -147,9 +196,11 @@ window.renderLoginCard = function (title, onSuccess) {
         "Confirmação de e-mail DESATIVADA no Supabase. Ative em Authentication > Sign In / Providers > Email.",
       );
     }
+
     window.toast(
       "Conta criada! Enviamos um link de confirmação para o seu e-mail.",
     );
+    setMode("login");
   };
 };
 
