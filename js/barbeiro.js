@@ -57,7 +57,8 @@
       ? state.logs.filter(
           (l) =>
             l.type !== "sistema" &&
-            (l.barberIds.includes(barber.id) || l.actor === "admin"),
+            l.type !== "seguranca" &&
+            (l.barberIds.includes(barber.id) || window.vhIsAdminActor(l.actor)),
         ).length
       : 0;
     const tabs = [
@@ -121,7 +122,7 @@
                   <strong class="tabular">${a.start}–${a.end} • ${a.clientName}</strong>
                   <span class="badge ${a.status === "concluido" ? "ok" : a.status === "agendado" ? "gold" : "danger"}">${a.status}</span>
                 </div>
-                <div class="muted tabular" style="margin:6px 0;">${fmtBRL(a.total)}</div>
+                <div class='muted tabular' style='margin:6px 0;'>${fmtBRL(a.total)}</div>${window.vhBookedBy(a)}
                 ${a.status === "agendado" ? `<div class="row"><button class="ok" onclick="bDone('${a.id}')">Concluir</button><button class="danger" onclick="bFrust('${a.id}')">Frustrar</button></div>` : ""}
               </div>
             `,
@@ -166,7 +167,10 @@
           <div class="grid-3">
             <div class="field"><label>Data</label><input type="date" id="eDate" value="${currentDay}" min="${todayISO()}" /></div>
             <div class="field"><label>Início</label><input type="time" id="eTime" value="10:00" step="900" /></div>
-            <div class="field"><label>Serviço</label><select id="eSrv">${state.services.map((s) => `<option value="${s.id}">${s.name}</option>`).join("")}</select></div>
+            <div class='field'><label>Serviço</label><select id='eSrv'>${window
+              .vhServicesFor(state, barber.id)
+              .map((s) => `<option value='${s.id}'>${s.name}</option>`)
+              .join("")}</select></div>
           </div>
           <div class="field"><label>Cliente avulso</label><input id="eName" placeholder="Nome" /></div>
           <button class="primary" id="btnEnc">Registrar encaixe</button>
@@ -220,7 +224,8 @@
             total: appt.total,
             items: appt.items,
           });
-          if (error) return toast("Erro ao salvar no Supabase: " + error.message);
+          if (error)
+            return toast("Erro ao salvar no Supabase: " + error.message);
         }
         state.appointments.push(appt);
         addLogEntry(state, {
@@ -240,8 +245,14 @@
     }
 
     if (activeTab === "horarios") {
+      view.innerHTML = `<div id="bRulesHost"></div><div id="bSchedHost"></div>`;
+      window.vhRenderBookingRules(
+        view.querySelector("#bRulesHost"),
+        state,
+        barber,
+      );
       renderScheduleEditor(
-        view,
+        view.querySelector("#bSchedHost"),
         state,
         barber,
         currentDay,
@@ -262,7 +273,8 @@
       const logs = state.logs.filter(
         (l) =>
           l.type !== "sistema" &&
-          (l.barberIds.includes(barber.id) || l.actor === "admin"),
+          l.type !== "seguranca" &&
+          (l.barberIds.includes(barber.id) || window.vhIsAdminActor(l.actor)),
       );
       view.innerHTML = `<div class="card"><h2>Registros</h2>${logs.length ? `<div class="logs-grid">${logs.map((l) => `<div class="item-box"><span class="badge gold">${l.type}</span><p style="margin-top:6px;">${l.message}</p></div>`).join("")}</div>` : `<p class="muted">Sem registros.</p>`}</div>`;
     }
