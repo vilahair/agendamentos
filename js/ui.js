@@ -110,21 +110,45 @@ window.renderLoginCard = function (title, onSuccess) {
   box.querySelector("#btnLogin").onclick = async () => {
     const email = box.querySelector("#loginEmail").value.trim();
     const password = box.querySelector("#loginPass").value;
+    if (!email || !password) return window.toast("Informe e-mail e senha.");
     const { error } = await window.sb.auth.signInWithPassword({
       email,
       password,
     });
-    if (error) return window.toast(error.message);
+    if (error) {
+      const msg = /email not confirmed/i.test(error.message)
+        ? "Confirme seu e-mail antes de entrar. Veja a caixa de entrada e o spam."
+        : error.message;
+      return window.toast(msg);
+    }
     box.classList.add("hidden");
     onSuccess();
   };
   box.querySelector("#btnSignup").onclick = async () => {
     const email = box.querySelector("#loginEmail").value.trim();
     const password = box.querySelector("#loginPass").value;
-    const { error } = await window.sb.auth.signUp({ email, password });
+    if (!email || password.length < 6)
+      return window.toast("Informe e-mail e senha (mínimo 6 caracteres).");
+    const { data, error } = await window.sb.auth.signUp({ email, password });
     if (error) return window.toast(error.message);
+
+    // E-mail já cadastrado (o Supabase devolve usuário sem identidades)
+    if (
+      data?.user &&
+      Array.isArray(data.user.identities) &&
+      data.user.identities.length === 0
+    )
+      return window.toast("Este e-mail já tem cadastro. Use o botão Entrar.");
+
+    // Se veio sessão, a confirmação de e-mail está desligada no Supabase
+    if (data?.session) {
+      await window.sb.auth.signOut();
+      return window.toast(
+        "Confirmação de e-mail DESATIVADA no Supabase. Ative em Authentication > Sign In / Providers > Email.",
+      );
+    }
     window.toast(
-      "Conta criada! Verifique seu e-mail se a confirmação estiver ativa.",
+      "Conta criada! Enviamos um link de confirmação para o seu e-mail.",
     );
   };
 };
@@ -389,7 +413,8 @@ window.openManualBookingModal = function (
         total: appt.total,
         items: appt.items,
       });
-      if (error) return window.toast("Erro ao salvar no Supabase: " + error.message);
+      if (error)
+        return window.toast("Erro ao salvar no Supabase: " + error.message);
     }
 
     st.appointments.push(appt);
@@ -424,7 +449,8 @@ window.renderScheduleEditor = function (
 ) {
   const sch = window.ensureBarberSchedule(st, barber);
   const safeDate = ovDate || window.todayISO();
-  const activeWeekdayKey = container.dataset.weekday || window.getWeekdayKey(safeDate);
+  const activeWeekdayKey =
+    container.dataset.weekday || window.getWeekdayKey(safeDate);
   const wk = sch.weekly[activeWeekdayKey] || {
     closed: false,
     openHour: sch.openHour,
