@@ -370,10 +370,10 @@
         <div class="card">
           <h2>Equipe</h2>
           <div class="grid-2">
-            <div class="row">
-              <input id="newBarbName" placeholder="Nome" style="flex:1;" />
-              <input id="newBarbEmail" placeholder="E-mail Google" style="flex:1;" />
-              <button class="primary" id="btnAddBarb">Adicionar</button>
+            <div class='row'>
+              <input id='newBarbName' placeholder='Nome' style='flex:1;' />
+              <input id='newBarbEmail' type='email' placeholder='E-mail' style='flex:1;' />
+              <button class='primary' id='btnAddBarb'>Adicionar</button>
             </div>
             ${
               state.barbers.length
@@ -391,9 +391,11 @@
       `;
 
       view.querySelector("#btnAddBarb").onclick = async () => {
+        const btn = view.querySelector("#btnAddBarb");
         const name = view.querySelector("#newBarbName").value.trim();
         const email = view.querySelector("#newBarbEmail").value.trim();
         if (!name || !email) return toast("Preencha nome e e-mail.");
+
         const slug =
           name
             .toLowerCase()
@@ -411,9 +413,33 @@
         };
 
         if (currentAuth?.mode === "supabase" && window.sb) {
-          const { error } = await window.sb.from("barbers").insert(newBarber);
-          if (error) {
-            return toast("Erro ao salvar no Supabase: " + error.message);
+          btn.disabled = true;
+
+          // 1) Cria o acesso (usuário com a senha padrão do cofre)
+          const { data, error } = await window.sb.functions.invoke(
+            "create-barber",
+            { body: { email, name } },
+          );
+          if (error || data?.error) {
+            let msg = data?.error;
+            if (!msg && error?.context?.json) {
+              try {
+                msg = (await error.context.json()).error;
+              } catch (_) {}
+            }
+            btn.disabled = false;
+            return toast("Erro ao criar acesso: " + (msg || error.message));
+          }
+
+          // 2) Cadastra na equipe
+          const { error: insErr } = await window.sb
+            .from("barbers")
+            .insert(newBarber);
+          if (insErr) {
+            btn.disabled = false;
+            return toast(
+              "Acesso criado, mas erro ao salvar na equipe: " + insErr.message,
+            );
           }
         }
 
@@ -425,7 +451,9 @@
           message: `Admin adicionou ${name}.`,
           barberIds: [id],
         });
-        persist("Barbeiro adicionado.");
+        persist(
+          "Barbeiro adicionado. Passe a senha padrão a ele; a troca é obrigatória no primeiro acesso.",
+        );
       };
 
       view.querySelector("#admBarbPick")?.addEventListener("change", (e) => {
