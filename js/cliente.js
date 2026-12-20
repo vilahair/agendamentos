@@ -88,6 +88,7 @@
       const activeFuture = state.appointments.find(
         (a) => a.clientId === client.id && a.status === "agendado",
       );
+      window.vhFixDraft(state, draft.items);
       draft.items.forEach((it, idx) => {
         const free = getFree15MinStarts(
           state,
@@ -170,7 +171,13 @@
                     ${draft.items.length > 1 ? `<button class="danger d-rem" data-idx="${idx}">Remover</button>` : ""}
                   </div>
                   <div class="row" style="margin-bottom:8px;">
-                    <select class="d-srv" data-idx="${idx}" style="flex:1;">${state.services.map((s) => `<option value="${s.id}" ${it.serviceId === s.id ? "selected" : ""}>${s.name} — ${fmtBRL(computeServicePrice(state, s.id, draft.date).final)}</option>`).join("")}</select>
+                    <select class='d-srv' data-idx='${idx}' style='flex:1;'>${window
+                      .vhServicesFor(state, it.barberId)
+                      .map(
+                        (s) =>
+                          `<option value='${s.id}' ${it.serviceId === s.id ? "selected" : ""}>${s.name} — ${fmtBRL(computeServicePrice(state, s.id, draft.date).final)}</option>`,
+                      )
+                      .join("")}</select>
                     <select class="d-barb" data-idx="${idx}">${state.barbers.map((b) => `<option value="${b.id}" ${it.barberId === b.id ? "selected" : ""}>${b.name}</option>`).join("")}</select>
                   </div>
                   <div class="muted tabular" style="margin-bottom:6px;">Valor: <strong>${fmtBRL(price)}</strong></div>
