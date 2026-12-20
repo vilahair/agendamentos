@@ -6,10 +6,15 @@
 
   function resolveClient(auth) {
     const id = auth?.user?.id || "cli-local";
-    const name =
-      auth?.profile?.full_name || auth?.user?.email || "Cliente";
+    const name = auth?.profile?.full_name || auth?.user?.email || "Cliente";
     const whatsapp = auth?.profile?.whatsapp || "";
-    client = { id, name, email: auth?.user?.email || "", whatsapp, dependents: [] };
+    client = {
+      id,
+      name,
+      email: auth?.user?.email || "",
+      whatsapp,
+      dependents: [],
+    };
     if (state.services.length && state.barbers.length) {
       draft.items = [
         {
@@ -100,12 +105,25 @@
           ? Number(srv.step1) + Number(srv.pause) + Number(srv.step2)
           : 0;
         const end = it.start ? fromMin(toMin(it.start) + dur) : "";
-        const price = computeServicePrice(state, it.serviceId, draft.date).final;
+        const price = computeServicePrice(
+          state,
+          it.serviceId,
+          draft.date,
+        ).final;
         return { ...it, end, price };
       });
       const total = placed.reduce((s, p) => s + p.price, 0);
-      const minStart = placed.map((p) => p.start).filter(Boolean).sort()[0] || "--:--";
-      const maxEnd = placed.map((p) => p.end).filter(Boolean).sort().slice(-1)[0] || "--:--";
+      const minStart =
+        placed
+          .map((p) => p.start)
+          .filter(Boolean)
+          .sort()[0] || "--:--";
+      const maxEnd =
+        placed
+          .map((p) => p.end)
+          .filter(Boolean)
+          .sort()
+          .slice(-1)[0] || "--:--";
 
       view.innerHTML = `
         ${activeFuture ? `<div class="card" style="border-color:var(--accent);"><h2>Você já tem um horário ativo</h2><p class="muted">${activeFuture.date} • ${activeFuture.start}–${activeFuture.end}</p></div>` : ""}
@@ -272,7 +290,8 @@
             total: appt.total,
             items: appt.items,
           });
-          if (error) return toast("Erro ao salvar no Supabase: " + error.message);
+          if (error)
+            return toast("Erro ao salvar no Supabase: " + error.message);
         }
         state.appointments.push(appt);
         addLogEntry(state, {
@@ -302,7 +321,19 @@
               })
               .join("")
           : `<p class="muted">${empty}</p>`;
-      view.innerHTML = `<div class="grid-3"><div class="card"><h2>Futuros</h2>${box(mine.filter((a) => a.status === "agendado"), "Sem agendamentos.", true)}</div><div class="card"><h2>Concluídos</h2>${box(mine.filter((a) => a.status === "concluido"), "Sem concluídos.", false)}</div><div class="card"><h2>Cancelados / Frustrados</h2>${box(mine.filter((a) => ["cancelado", "frustrado"].includes(a.status)), "Sem registros.", false)}</div></div>`;
+      view.innerHTML = `<div class="grid-3"><div class="card"><h2>Futuros</h2>${box(
+        mine.filter((a) => a.status === "agendado"),
+        "Sem agendamentos.",
+        true,
+      )}</div><div class="card"><h2>Concluídos</h2>${box(
+        mine.filter((a) => a.status === "concluido"),
+        "Sem concluídos.",
+        false,
+      )}</div><div class="card"><h2>Cancelados / Frustrados</h2>${box(
+        mine.filter((a) => ["cancelado", "frustrado"].includes(a.status)),
+        "Sem registros.",
+        false,
+      )}</div></div>`;
       bindHoldButtons(view);
     }
 
@@ -370,9 +401,8 @@
   };
 
   async function boot() {
-    const auth = await requireAuthRole(
-      ["cliente", "barbeiro", "admin"],
-      () => renderLoginCard("Entrar — VilaHair", boot),
+    const auth = await requireAuthRole(["cliente"], () =>
+      renderLoginCard("Entrar — VilaHair", boot),
     );
     if (!auth) return;
     await window.syncFromSupabase(state, auth);
