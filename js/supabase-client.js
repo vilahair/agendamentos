@@ -2,6 +2,12 @@ window.VILAHAIR_SUPABASE_URL = "https://zrxiipcdqyikzyvbrucl.supabase.co";
 window.VILAHAIR_SUPABASE_ANON_KEY =
   "sb_publishable_q2-6IdzxKgmjS26ciyNKRg_MOxJV6Nd";
 
+// Detecta a volta do link de confirmação (antes do SDK limpar a URL)
+try {
+  if (/type=(signup|email)/.test(window.location.hash))
+    sessionStorage.setItem("vh_email_confirmed", "1");
+} catch {}
+
 window.isSupabaseConfigured = function () {
   const url = String(window.VILAHAIR_SUPABASE_URL || "").trim();
   const key = String(window.VILAHAIR_SUPABASE_ANON_KEY || "").trim();
@@ -83,6 +89,13 @@ window.requireAuthRole = async function (allowedRoles, loginCallback) {
     window.location.href = base + dest;
     return null;
   }
+
+  try {
+    if (sessionStorage.getItem("vh_email_confirmed")) {
+      sessionStorage.removeItem("vh_email_confirmed");
+      window.toast("E-mail confirmado com sucesso! Bem-vindo(a).");
+    }
+  } catch {}
 
   return { mode: "supabase", user: session.user, profile };
 };
