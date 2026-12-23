@@ -283,6 +283,8 @@ window.buildFinanceRows = function (st, fixedBarberId = null) {
     if (f.finStart && a.date < f.finStart) continue;
     if (f.finEnd && a.date > f.finEnd) continue;
     if (f.finClientId && a.clientId !== f.finClientId) continue;
+    if (f.finPayment && (a.paymentMethod || "nao_informado") !== f.finPayment)
+      continue;
     for (const it of a.items || []) {
       if (fixedBarberId && it.barberId !== fixedBarberId) continue;
       if (!fixedBarberId && f.finBarber && it.barberId !== f.finBarber)
@@ -304,6 +306,7 @@ window.buildFinanceRows = function (st, fixedBarberId = null) {
         personName: it.personName || a.clientName || "—",
         serviceName: srv ? srv.name : "Serviço",
         status: a.status,
+        payment: a.paymentMethod || "",
         price,
       });
     }
@@ -360,6 +363,7 @@ window.renderFinanceSection = function (
         ${!fixedBarberId ? `<div class="field"><label>Barbeiro</label><select id="finBarber"><option value="">Todos</option>${st.barbers.map((b) => `<option value="${b.id}" ${f.finBarber === b.id ? "selected" : ""}>${b.name}</option>`).join("")}</select></div>` : ""}
         <div class="field"><label>Serviço</label><select id="finService"><option value="">Todos</option>${st.services.map((s) => `<option value="${s.id}" ${f.finService === s.id ? "selected" : ""}>${s.name}</option>`).join("")}</select></div>
         <div class="field" style="${fixedBarberId ? "grid-column: span 2;" : ""}"><label>Cliente</label><select id="finClientId"><option value="">Todos</option>${st.clients.map((c) => `<option value="${c.id}" ${f.finClientId === c.id ? "selected" : ""}>${c.name}</option>`).join("")}</select></div>
+        <div class='field'><label>Forma de pagamento</label><select id='finPayment'><option value=''>Todas</option>${["pix", "credito", "debito", "dinheiro", "nao_informado"].map((p) => `<option value='${p}' ${f.finPayment === p ? "selected" : ""}>${p === "nao_informado" ? "Não informado" : window.vhPayLabel(p)}</option>`).join("")}</select></div>
       </div>
       <div class="grid-3" style="margin-top:6px;">
         <div class="kpi"><div class="label">Faturado (concluído)</div><div class="value tabular">${window.fmtBRL(doneSum)}</div><div class="muted tabular">${doneRows.length} serviço(s)</div></div>
@@ -367,7 +371,7 @@ window.renderFinanceSection = function (
         <div class="kpi"><div class="label">Média por serviço concluído</div><div class="value tabular">${window.fmtBRL(avgTicket)}</div></div>
       </div>
       <div class="table-wrap">
-        ${rows.length ? `<table><thead><tr><th>Data / Horário</th><th>Barbeiro</th><th>Cliente / Pessoa</th><th>Serviço</th><th>Status</th><th class="num">Valor</th></tr></thead><tbody>${rows.map((r) => `<tr><td class="tabular"><strong>${r.date}</strong><div class="muted">${r.start}–${r.end}</div></td><td>${r.barberName}</td><td>${r.clientName}${r.personName !== r.clientName ? `<div class="muted">Para: ${r.personName}</div>` : ""}</td><td>${r.serviceName}</td><td><span class="badge ${r.status === "concluido" ? "ok" : r.status === "frustrado" || r.status === "cancelado" ? "danger" : "gold"}">${r.status}</span></td><td class="num tabular"><strong>${window.fmtBRL(r.price)}</strong></td></tr>`).join("")}</tbody></table>` : `<p class="muted" style="margin-top:12px;">Nenhum atendimento encontrado para o filtro selecionado.</p>`}
+        ${rows.length ? `<table><thead><tr><th>Data / Horário</th><th>Barbeiro</th><th>Cliente / Pessoa</th><th>Serviço</th><th>Status</th><th>Pagamento</th><th class='num'>Valor</th></tr></thead><tbody>${rows.map((r) => `<tr><td class='tabular'><strong>${r.date}</strong><div class='muted'>${r.start}–${r.end}</div></td><td>${r.barberName}</td><td>${r.clientName}${r.personName !== r.clientName ? `<div class='muted'>Para: ${r.personName}</div>` : ""}</td><td>${r.serviceName}</td><td><span class='badge ${r.status === "concluido" ? "ok" : r.status === "frustrado" || r.status === "cancelado" ? "danger" : "gold"}'>${r.status}</span></td><td>${r.status === "concluido" ? window.vhPayLabel(r.payment) : "—"}</td><td class='num tabular'><strong>${window.fmtBRL(r.price)}</strong></td></tr>`).join("")}</tbody></table>` : `<p class='muted' style='margin-top:12px;'>Nenhum atendimento encontrado para o filtro selecionado.</p>`}
       </div>
     </div>
   `;
@@ -380,18 +384,23 @@ window.renderFinanceSection = function (
       onChange();
     };
   });
-  ["finStart", "finEnd", "finService", "finClientId", "finBarber"].forEach(
-    (id) => {
-      const el = container.querySelector("#" + id);
-      if (el)
-        el.onchange = (e) => {
-          if (id === "finStart" || id === "finEnd")
-            st.filters.finPreset = "custom";
-          st.filters[id] = e.target.value;
-          onChange();
-        };
-    },
-  );
+  [
+    "finStart",
+    "finEnd",
+    "finService",
+    "finClientId",
+    "finBarber",
+    "finPayment",
+  ].forEach((id) => {
+    const el = container.querySelector("#" + id);
+    if (el)
+      el.onchange = (e) => {
+        if (id === "finStart" || id === "finEnd")
+          st.filters.finPreset = "custom";
+        st.filters[id] = e.target.value;
+        onChange();
+      };
+  });
 };
 
 // ==================== AGENDAMENTO MANUAL ====================
@@ -478,6 +487,16 @@ window.openManualBookingModal = function (
     if (!d || !time) return window.toast("Informe data e horário.");
     if (window.isPastSlotForDate(d, time))
       return window.toast("Esse horário já passou.");
+
+    const clash = window.vhFindIncompat(
+      st,
+      [{ personKey: cli ? "owner" : "avulso", serviceId: srv.id }],
+      d,
+      cli ? cli.id : null,
+      null,
+    );
+    if (clash.length && !window.confirm(window.vhIncompatConfirmText(clash)))
+      return;
 
     const price = window.computeServicePrice(st, srv.id, d).final;
     const end = window.fromMin(
