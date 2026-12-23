@@ -272,6 +272,14 @@
         };
       });
       view.querySelector("#btnConfirm")?.addEventListener("click", async () => {
+        const clash = window.vhFindIncompat(
+          state,
+          placed,
+          draft.date,
+          client.id,
+          null,
+        );
+        if (clash.length) return toast(window.vhIncompatText(clash[0]));
         const appt = {
           id: "appt-" + Date.now(),
           clientId: client.id,
