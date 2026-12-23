@@ -452,7 +452,8 @@ window.getFree15MinStarts = function (
       continue;
     for (const it of a.items || []) {
       if (it.barberId === barberId) {
-        const s = st.services.find((x) => x.id === it.serviceId);
+        const s0 = st.services.find((x) => x.id === it.serviceId);
+        const s = s0 && it.steps ? { ...s0, ...it.steps } : s0;
         if (s)
           busy.push(...window.getServiceIntervals(window.toMin(it.start), s));
       }
