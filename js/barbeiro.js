@@ -283,12 +283,17 @@
   window.bDone = async (id) => {
     const a = state.appointments.find((x) => x.id === id);
     if (!a) return;
-    a.status = "concluido";
-    if (window.sb)
-      await window.sb
+    const pay = await window.vhAskPayment(a);
+    if (!pay) return;
+    if (window.sb) {
+      const { error } = await window.sb
         .from("appointments")
-        .update({ status: "concluido" })
+        .update({ status: "concluido", payment_method: pay })
         .eq("id", id);
+      if (error) return toast("Erro ao concluir: " + error.message);
+    }
+    a.status = "concluido";
+    a.paymentMethod = pay;
     persist("Atendimento concluído.");
   };
   window.bFrust = async (id) => {
