@@ -46,7 +46,8 @@
     const tabs = [
       ["agenda", "Agenda"],
       ["faturamento", "Faturamento"],
-      ["servicos", "Serviços e reajustes"],
+      ["servicos", "Serviços"],
+      ["reajustes", "Reajustes"],
       ["equipe", "Equipe e horários"],
       ["agendar_admin", "Marcar atendimento"],
       ["usuarios", "Usuários"],
@@ -151,212 +152,12 @@
     }
 
     if (activeTab === "servicos") {
-      const g = state.pricing.globalAdjustment;
-      const dateRules = state.pricing.dateRules || [];
-      view.innerHTML = `
-        <div class="grid-2">
-          <div class="card">
-            <h2>Reajuste geral de preços</h2>
-            ${elasticToggleHTML("globActiveBtn", !!g.active, "Ativar reajuste geral")}
-            <div class="grid-2">
-              <div class="field">
-                <label>Tipo</label>
-                <select id="globMode">
-                  <option value="percent" ${g.mode === "percent" ? "selected" : ""}>Percentual (%)</option>
-                  <option value="fixed" ${g.mode === "fixed" ? "selected" : ""}>Valor fixo (R$)</option>
-                </select>
-              </div>
-              <div class="field">
-                <label>Valor</label>
-                <input type="number" step="0.5" id="globValue" value="${g.value}" />
-              </div>
-            </div>
-            <div class="field">
-              <label>Serviços afetados (vazio = todos)</label>
-              <select id="globServices" multiple style="min-height:76px;">
-                ${state.services.map((s) => `<option value="${s.id}" ${(g.serviceIds || []).includes(s.id) ? "selected" : ""}>${s.name}</option>`).join("")}
-              </select>
-            </div>
-            <button class="primary" id="saveGlobAdjBtn">Salvar reajuste geral</button>
-          </div>
+      window.vhRenderServicesTab(view, state, { persist, currentDay });
+      return;
+    }
 
-          <div class="card">
-            <h2>Reajuste por datas específicas</h2>
-            <div class="field"><label>Nome</label><input id="drName" placeholder="Ex.: Natal e Ano Novo" /></div>
-            <div class="grid-2">
-              <div class="field"><label>Início</label><input type="date" id="drStart" value="${todayISO()}" /></div>
-              <div class="field"><label>Fim</label><input type="date" id="drEnd" value="${shiftISO(todayISO(), 7)}" /></div>
-            </div>
-            <div class="grid-2">
-              <div class="field">
-                <label>Tipo</label>
-                <select id="drMode">
-                  <option value="percent">Percentual (%)</option>
-                  <option value="fixed">Valor fixo (R$)</option>
-                </select>
-              </div>
-              <div class="field"><label>Valor</label><input type="number" step="0.5" id="drValue" value="15" /></div>
-            </div>
-            <div class="field">
-              <label>Serviços afetados</label>
-              <select id="drServices" multiple style="min-height:70px;">
-                ${state.services.map((s) => `<option value="${s.id}">${s.name}</option>`).join("")}
-              </select>
-            </div>
-            <button class="primary" id="addDateRuleBtn">+ Adicionar regra</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>Regras por data</h2>
-          ${
-            dateRules.length
-              ? `<div class="grid-3">${dateRules
-                  .map(
-                    (r) => `
-            <div class="item-box">
-              <div class="row" style="justify-content:space-between;">
-                <strong>${r.name}</strong>
-                <span class="badge ${r.active ? "gold" : ""}">${r.active ? "Ativa" : "Pausada"}</span>
-              </div>
-              <div class="muted tabular" style="margin:6px 0;">${r.startDate} até ${r.endDate} • ${r.mode === "percent" ? `${r.value}%` : fmtBRL(r.value)}</div>
-              <div class="row">
-                <button onclick="toggleDateRule('${r.id}')">${r.active ? "Pausar" : "Ativar"}</button>
-                <button class="danger" onclick="deleteDateRule('${r.id}')">Excluir</button>
-              </div>
-            </div>
-          `,
-                  )
-                  .join("")}</div>`
-              : `<p class="muted">Nenhuma regra.</p>`
-          }
-        </div>
-
-        <div class="grid-2">
-          <div class="card">
-            <h2>Novo serviço</h2>
-            <div class="field"><label>Nome</label><input id="srvName" /></div>
-            <div class="grid-2">
-              <div class="field"><label>Preço base</label><input type="number" id="srvPrice" value="60" /></div>
-              <div class="field"><label>Etapa 1 (min)</label><input type="number" id="srvStep1" value="30" /></div>
-            </div>
-            <div class="grid-2">
-              <div class="field"><label>Pausa (min)</label><input type="number" id="srvPause" value="0" /></div>
-              <div class="field"><label>Etapa 2 (min)</label><input type="number" id="srvStep2" value="0" /></div>
-            </div>
-            <button class="primary" id="btnAddSrv">Adicionar serviço</button>
-          </div>
-
-          <div class="card">
-            <h2>Serviços ativos (prévia em ${currentDay})</h2>
-            ${
-              state.services.length
-                ? state.services
-                    .map((s) => {
-                      const pr = computeServicePrice(state, s.id, currentDay);
-                      return `
-                <div class="item-box row" style="justify-content:space-between;">
-                  <div>
-                    <strong>${s.name}</strong> — Base <span class="tabular">${fmtBRL(s.price)}</span> → <strong class="tabular">${fmtBRL(pr.final)}</strong>
-                    <div class="muted tabular">Etapa 1: ${s.step1}m • Pausa: ${s.pause}m • Etapa 2: ${s.step2}m</div>
-                  </div>
-                  <button class="danger hold-btn" data-hold-ms="650" data-hold-action="delSrv" data-arg1="${s.id}">
-                    <div class="hold-fill"></div>
-                    <span>Segure p/ excluir</span>
-                  </button>
-                </div>
-              `;
-                    })
-                    .join("")
-                : `<p class="muted">Nenhum serviço cadastrado.</p>`
-            }
-          </div>
-        </div>
-      `;
-
-      bindElasticToggles(view);
-      bindHoldButtons(view);
-
-      view.querySelector("#saveGlobAdjBtn").onclick = async () => {
-        g.active =
-          view.querySelector("#globActiveBtn").getAttribute("aria-pressed") ===
-          "true";
-        g.mode = view.querySelector("#globMode").value;
-        g.value = Number(view.querySelector("#globValue").value || 0);
-        g.serviceIds = [
-          ...view.querySelector("#globServices").selectedOptions,
-        ].map((o) => o.value);
-        await savePricingToSupabase();
-        addLogEntry(state, {
-          type: "preco",
-          actor: "admin",
-          message: `Reajuste geral ${g.active ? "ativado" : "desativado"}: ${g.mode === "percent" ? `${g.value}%` : fmtBRL(g.value)}.`,
-        });
-        persist("Reajuste geral salvo.");
-      };
-
-      view.querySelector("#addDateRuleBtn").onclick = async () => {
-        const name = view.querySelector("#drName").value.trim();
-        const startDate = view.querySelector("#drStart").value;
-        const endDate = view.querySelector("#drEnd").value;
-        const mode = view.querySelector("#drMode").value;
-        const value = Number(view.querySelector("#drValue").value || 0);
-        const serviceIds = [
-          ...view.querySelector("#drServices").selectedOptions,
-        ].map((o) => o.value);
-        if (!name || !startDate || !endDate)
-          return toast("Preencha nome e datas.");
-        state.pricing.dateRules.push({
-          id: "dr-" + Date.now(),
-          name,
-          startDate,
-          endDate,
-          mode,
-          value,
-          serviceIds,
-          active: true,
-        });
-        await savePricingToSupabase();
-        addLogEntry(state, {
-          type: "preco",
-          actor: "admin",
-          message: `Regra por data criada: "${name}" (${startDate} a ${endDate}).`,
-        });
-        persist("Regra adicionada.");
-      };
-
-      view.querySelector("#btnAddSrv").onclick = async () => {
-        const name = view.querySelector("#srvName").value.trim();
-        if (!name) return toast("Informe o nome do serviço.");
-        const srv = {
-          id: "srv-" + Date.now(),
-          name,
-          price: Number(view.querySelector("#srvPrice").value || 0),
-          step1: Number(view.querySelector("#srvStep1").value || 15),
-          pause: Number(view.querySelector("#srvPause").value || 0),
-          step2: Number(view.querySelector("#srvStep2").value || 0),
-          incompatibleWith: [],
-        };
-        if (currentAuth?.mode === "supabase" && window.sb) {
-          const { error } = await window.sb.from("services").insert({
-            id: srv.id,
-            name: srv.name,
-            price: srv.price,
-            step1: srv.step1,
-            pause: srv.pause,
-            step2: srv.step2,
-            incompatible_with: srv.incompatibleWith,
-          });
-          if (error) return toast("Erro ao salvar serviço: " + error.message);
-        }
-        state.services.push(srv);
-        addLogEntry(state, {
-          type: "servico",
-          actor: "admin",
-          message: `Admin criou ${name} (${fmtBRL(srv.price)}).`,
-        });
-        persist("Serviço adicionado.");
-      };
+    if (activeTab === "reajustes") {
+      window.vhRenderPricingTab(view, state, { persist, currentDay });
       return;
     }
 
@@ -524,12 +325,17 @@
   window.admDone = async (id) => {
     const a = state.appointments.find((x) => x.id === id);
     if (!a) return;
-    a.status = "concluido";
-    if (window.sb)
-      await window.sb
+    const pay = await window.vhAskPayment(a);
+    if (!pay) return;
+    if (window.sb) {
+      const { error } = await window.sb
         .from("appointments")
-        .update({ status: "concluido" })
+        .update({ status: "concluido", payment_method: pay })
         .eq("id", id);
+      if (error) return toast("Erro ao concluir: " + error.message);
+    }
+    a.status = "concluido";
+    a.paymentMethod = pay;
     persist("Atendimento concluído.");
   };
   window.admFrust = async (id) => {
