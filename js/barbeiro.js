@@ -58,7 +58,9 @@
           (l) =>
             l.type !== "sistema" &&
             l.type !== "seguranca" &&
-            (l.barberIds.includes(barber.id) || window.vhIsAdminActor(l.actor)),
+            (l.barberIds.includes(barber.id) ||
+              l.type === "cadastro" ||
+              window.vhIsAdminActor(l.actor)),
         ).length
       : 0;
     const tabs = [
@@ -66,6 +68,11 @@
       ["encaixe", "Encaixe"],
       ["faturamento", "Faturamento"],
       ["horarios", "Horários e pausas"],
+      ["clientes", "Clientes"],
+      [
+        "pendencias",
+        `Pendências (${barber ? window.vhPendingCount(state, barber.id) : 0})`,
+      ],
       ["logs", `Registros (${bCount})`],
     ];
     const nav = document.getElementById("tabsNav");
@@ -269,12 +276,28 @@
       return;
     }
 
+    if (activeTab === "clientes") {
+      window.vhRenderClientsTab(view, state, {
+        persist,
+        actor: "barbeiro",
+        staffName: barber.name,
+      });
+      return;
+    }
+
+    if (activeTab === "pendencias") {
+      window.vhRenderPendingTab(view, state, { persist, barber });
+      return;
+    }
+
     if (activeTab === "logs") {
       const logs = state.logs.filter(
         (l) =>
           l.type !== "sistema" &&
           l.type !== "seguranca" &&
-          (l.barberIds.includes(barber.id) || window.vhIsAdminActor(l.actor)),
+          (l.barberIds.includes(barber.id) ||
+            l.type === "cadastro" ||
+            window.vhIsAdminActor(l.actor)),
       );
       view.innerHTML = `<div class="card"><h2>Registros</h2>${logs.length ? `<div class="logs-grid">${logs.map((l) => `<div class="item-box"><span class="badge gold">${l.type}</span><p style="margin-top:6px;">${l.message}</p></div>`).join("")}</div>` : `<p class="muted">Sem registros.</p>`}</div>`;
     }
