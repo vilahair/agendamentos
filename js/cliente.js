@@ -13,7 +13,7 @@
       name,
       email: auth?.user?.email || "",
       whatsapp,
-      dependents: [],
+      dependents: window.vhMyDependents(state),
     };
     if (state.services.length && state.barbers.length) {
       draft.items = [
@@ -353,34 +353,24 @@
     }
 
     if (activeTab === "perfil") {
-      client.dependents = client.dependents || [];
-      view.innerHTML = `
-        <div class="grid-2">
-          <div class="card">
-            <h2>Meu cadastro</h2>
-            <div class="field"><label>Nome</label><input id="pfName" value="${client.name}" /></div>
-            <div class="field"><label>WhatsApp</label><input id="pfWhats" value="${client.whatsapp || ""}" /></div>
-            <button class="primary" id="savePf">Salvar</button>
-          </div>
-          <div class="card">
-            <h2>Dependentes</h2>
-            <div class="row" style="margin-bottom:10px;"><input id="newDep" placeholder="Nome" style="flex:1;" /><button class="primary" id="addDep">+ Adicionar</button></div>
-            ${client.dependents.map((d) => `<div class="item-box row" style="justify-content:space-between;"><span>${d.name}</span><button class="danger hold-btn" data-hold-ms="650" data-hold-action="remDep" data-arg1="${d.id}"><div class="hold-fill"></div><span>Segure p/ remover</span></button></div>`).join("") || `<p class="muted">Nenhum dependente.</p>`}
-          </div>
-        </div>
-      `;
-      bindHoldButtons(view);
-      view.querySelector("#savePf").onclick = () => {
-        client.name = view.querySelector("#pfName").value.trim() || client.name;
-        client.whatsapp = view.querySelector("#pfWhats").value.trim();
-        persist("Cadastro atualizado.");
-      };
-      view.querySelector("#addDep").onclick = () => {
-        const n = view.querySelector("#newDep").value.trim();
-        if (!n) return;
-        client.dependents.push({ id: "dep-" + Date.now(), name: n });
-        persist("Dependente adicionado.");
-      };
+      window.vhRenderProfileTab(view, state, client, {
+        persist,
+        onProfileSaved: (p) => {
+          client.name = p.name;
+          client.whatsapp = p.whatsapp;
+          draft.items.forEach((it) => {
+            if (it.personKey === "owner") it.personName = p.name;
+          });
+        },
+        onDependentsChanged: () => {
+          client.dependents = window.vhMyDependents(state);
+          draft.items = draft.items.filter(
+            (it) =>
+              it.personKey === "owner" ||
+              client.dependents.some((d) => d.id === it.personKey),
+          );
+        },
+      });
     }
 
     if (activeTab === "logs") {
