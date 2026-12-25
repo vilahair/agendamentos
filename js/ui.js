@@ -101,6 +101,7 @@ window.renderLoginCard = function (title, onSuccess) {
     <div class="grid-2">
       <div class="field signup-only hidden"><label>Nome completo</label><input type="text" id="signName" placeholder="Seu nome" autocomplete="name" /></div>
       <div class="field signup-only hidden"><label>WhatsApp (com DDD)</label><input type="tel" id="signWhats" placeholder="(11) 99999-9999" autocomplete="tel" /></div>
+      <div class='field signup-only hidden'><label>Data de nascimento</label><input type='date' id='signBirth' /></div>
       <div class="field"><label>E-mail</label><input type="email" id="loginEmail" placeholder="voce@email.com" autocomplete="email" /></div>
       <div class="field"><label>Senha</label><input type="password" id="loginPass" placeholder="••••••••" /></div>
     </div>
@@ -158,6 +159,9 @@ window.renderLoginCard = function (title, onSuccess) {
     if (name.length < 3) return window.toast("Informe seu nome completo.");
     if (digits.length < 10 || digits.length > 13)
       return window.toast("Informe um WhatsApp válido, com DDD.");
+    const birth = box.querySelector("#signBirth").value;
+    if (!birth || birth > window.todayISO() || birth < "1900-01-01")
+      return window.toast("Informe sua data de nascimento.");
     if (!email) return window.toast("Informe seu e-mail.");
     if (password.length < 6)
       return window.toast("A senha precisa ter no mínimo 6 caracteres.");
@@ -175,7 +179,7 @@ window.renderLoginCard = function (title, onSuccess) {
       email,
       password,
       options: {
-        data: { full_name: name, whatsapp },
+        data: { full_name: name, whatsapp, birth_date: birth },
         emailRedirectTo: root,
       },
     });
@@ -304,6 +308,7 @@ window.buildFinanceRows = function (st, fixedBarberId = null) {
         barberName: barb ? barb.name : "—",
         clientName: a.clientName || "Avulso",
         personName: it.personName || a.clientName || "—",
+        personKey: it.personKey || "",
         serviceName: srv ? srv.name : "Serviço",
         status: a.status,
         payment: a.paymentMethod || "",
@@ -371,7 +376,7 @@ window.renderFinanceSection = function (
         <div class="kpi"><div class="label">Média por serviço concluído</div><div class="value tabular">${window.fmtBRL(avgTicket)}</div></div>
       </div>
       <div class="table-wrap">
-        ${rows.length ? `<table><thead><tr><th>Data / Horário</th><th>Barbeiro</th><th>Cliente / Pessoa</th><th>Serviço</th><th>Status</th><th>Pagamento</th><th class='num'>Valor</th></tr></thead><tbody>${rows.map((r) => `<tr><td class='tabular'><strong>${r.date}</strong><div class='muted'>${r.start}–${r.end}</div></td><td>${r.barberName}</td><td>${r.clientName}${r.personName !== r.clientName ? `<div class='muted'>Para: ${r.personName}</div>` : ""}</td><td>${r.serviceName}</td><td><span class='badge ${r.status === "concluido" ? "ok" : r.status === "frustrado" || r.status === "cancelado" ? "danger" : "gold"}'>${r.status}</span></td><td>${r.status === "concluido" ? window.vhPayLabel(r.payment) : "—"}</td><td class='num tabular'><strong>${window.fmtBRL(r.price)}</strong></td></tr>`).join("")}</tbody></table>` : `<p class='muted' style='margin-top:12px;'>Nenhum atendimento encontrado para o filtro selecionado.</p>`}
+        ${rows.length ? `<table><thead><tr><th>Data / Horário</th><th>Barbeiro</th><th>Cliente / Pessoa</th><th>Serviço</th><th>Status</th><th>Pagamento</th><th class='num'>Valor</th></tr></thead><tbody>${rows.map((r) => `<tr><td class='tabular'><strong>${r.date}</strong><div class='muted'>${r.start}–${r.end}</div></td><td>${r.barberName}</td><td>${r.clientName}${r.personName !== r.clientName ? `<div class='muted'>Para: ${r.personName}${window.vhDeletedTag(st, r.personKey)}</div>` : ""}</td><td>${r.serviceName}</td><td><span class='badge ${r.status === "concluido" ? "ok" : r.status === "frustrado" || r.status === "cancelado" ? "danger" : "gold"}'>${r.status}</span></td><td>${r.status === "concluido" ? window.vhPayLabel(r.payment) : "—"}</td><td class='num tabular'><strong>${window.fmtBRL(r.price)}</strong></td></tr>`).join("")}</tbody></table>` : `<p class='muted' style='margin-top:12px;'>Nenhum atendimento encontrado para o filtro selecionado.</p>`}
       </div>
     </div>
   `;
