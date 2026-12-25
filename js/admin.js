@@ -51,6 +51,8 @@
       ["equipe", "Equipe e horários"],
       ["agendar_admin", "Marcar atendimento"],
       ["usuarios", "Usuários"],
+      ["clientes", "Clientes"],
+      ["pendencias", "Pendências"],
       ["logs", `Registros (${state.logs.length})`],
     ];
     const nav = document.getElementById("tabsNav");
@@ -305,6 +307,20 @@
 
     if (activeTab === "usuarios") {
       window.vhRenderUsersTab(view, state);
+      return;
+    }
+
+    if (activeTab === "clientes") {
+      window.vhRenderClientsTab(view, state, {
+        persist,
+        actor: "admin",
+        staffName: "Admin",
+      });
+      return;
+    }
+
+    if (activeTab === "pendencias") {
+      window.vhRenderPendingTab(view, state, { persist, barber: null });
       return;
     }
 
