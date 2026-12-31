@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="description" content="Aviso de privacidade do sistema de agendamentos VilaHair Barbearia: dados tratados, finalidades, consentimento e direitos dos titulares." />
+  <title>Aviso de Privacidade — VilaHair Barbearia</title>
+  <link rel="icon" type="image/png" href="./assets/logo-vilahair.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <style>
+    .privacy-card { max-width: 980px; margin-inline:auto; }
+    .privacy-card h2 { display:block; }
+    .privacy-card h3 { margin-top:22px; }
+    .privacy-card p, .privacy-card li { line-height:1.65; }
+    .privacy-card ul { padding-left:22px; margin:8px 0 0; }
+    .privacy-card li + li { margin-top:6px; }
+    .privacy-meta { margin-top:24px; padding-top:14px; border-top:1px solid var(--border); }
+    .privacy-callout { padding:12px 14px; border:1px solid var(--border); border-radius:10px; background:var(--bg-elevated); }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="topbar">
+      <div class="brand">
+        <img src="./assets/logo-vilahair.png" alt="Logo VilaHair Barbearia" />
+        <div><h1>VilaHair Barbearia</h1><p>Privacidade e dados pessoais</p></div>
+      </div>
+      <div class="controls"><a class="ghost" href="./">Voltar ao site</a></div>
+    </header>
+
+    <article class="card privacy-card">
+      <h2>Aviso de Privacidade</h2>
+      <p>Este aviso explica como o sistema de agendamentos VilaHair trata dados pessoais quando você cria ou usa uma conta, agenda um atendimento, cadastra dependentes ou interage com a equipe. Ele descreve o funcionamento observado no sistema; a identificação jurídica completa da empresa responsável e seus canais formais precisam ser confirmados pela VilaHair.</p>
+
+      <h3>1. Quem é responsável pelo tratamento</h3>
+      <p>O serviço é apresentado como VilaHair Barbearia. A razão social, CNPJ, endereço e identificação formal do controlador não estão informados no próprio sistema. Para questões sobre este aviso, procure o canal de atendimento da barbearia que você já utiliza e solicite encaminhamento ao responsável por privacidade. O sistema não publica e-mail, telefone ou nome de encarregado específico; não use dados de contato encontrados em fontes não oficiais como se fossem confirmados por esta página.</p>
+
+      <h3>2. Dados que podem ser tratados</h3>
+      <ul>
+        <li><strong>Conta e identificação:</strong> nome, e-mail, credenciais de acesso geridas pelo Supabase Auth, papel de acesso e estado de troca obrigatória de senha.</li>
+        <li><strong>Contato e perfil:</strong> WhatsApp/telefone e data de nascimento.</li>
+        <li><strong>Dependentes:</strong> nome completo e data de nascimento, informados pelo titular da conta que os cadastra.</li>
+        <li><strong>Agendamentos e atendimento:</strong> data, horários, serviços escolhidos, barbeiro, valores, estado do atendimento, observações necessárias à operação e associação entre titular e dependente.</li>
+        <li><strong>Planos e pagamentos:</strong> vínculo a plano mensal, serviços/franquias, vencimentos e situação de pagamento. O sistema registra método e confirmação de pagamento em determinados fluxos; esta página não solicita nem registra número de cartão ou credenciais bancárias.</li>
+        <li><strong>Segurança e operação:</strong> registros de atividade, ações administrativas e confirmações de consentimento. O ledger técnico de consentimento registra escopo, decisão, versão, texto apresentado, hash do texto, origem e data/hora.</li>
+      </ul>
+      <p>Senhas não são exibidas à equipe por meio das tabelas da aplicação; o serviço de autenticação recebe e valida credenciais. A equipe pode iniciar redefinições para contas de cliente ou barbeiro e exigir troca da senha no próximo acesso.</p>
+
+      <h3>3. Para que os dados são usados</h3>
+      <ul>
+        <li>criar e manter a conta, autenticar usuários e administrar perfis e permissões;</li>
+        <li>consultar disponibilidade, criar e administrar agendamentos, prestar o atendimento, processar alterações e comunicar informações operacionais;</li>
+        <li>administrar dependentes, planos mensais, franquias e cobranças relacionadas ao serviço;</li>
+        <li>manter registros de operação e segurança, prevenir uso indevido e investigar solicitações ou incidentes;</li>
+        <li>quando houver autorização opcional específica, enviar mensagens de aniversário e promoções pelo WhatsApp.</li>
+      </ul>
+      <p>Mensagens promocionais/aniversário são separadas do aceite necessário para usar o fluxo de cadastro e agendamento. O código oferece opção de marketing independente; retirar esse aceite não equivale a apagar a conta nem impede mensagens estritamente necessárias à operação do atendimento.</p>
+
+      <h3>4. Bases legais</h3>
+      <p>O sistema registra consentimento para o uso descrito no aviso de cadastro e, separadamente, para marketing. A escolha de marketing é opcional. O código, por si só, não determina a base legal aplicável a cada operação, especialmente para execução do serviço, segurança, obrigações legais, registros financeiros e defesa de direitos. A VilaHair deve avaliar e documentar essas bases conforme cada finalidade; este aviso não afirma que consentimento seja a base única ou adequada para todo tratamento.</p>
+
+      <h3>5. Compartilhamento e serviços técnicos</h3>
+      <p>O sistema utiliza:</p>
+      <ul>
+        <li><strong>Supabase:</strong> autenticação, banco de dados, políticas de acesso e Edge Functions usadas em operações do sistema;</li>
+        <li><strong>GitHub Pages:</strong> hospedagem declarada do site estático;</li>
+        <li><strong>jsDelivr:</strong> entrega da biblioteca JavaScript do Supabase usada pelo site;</li>
+        <li><strong>WhatsApp:</strong> abertura de links de conversa com texto pré-preenchido em fluxos de mensagem operacional ou promocional.</li>
+      </ul>
+      <p>Ao abrir um link de WhatsApp, a conversa é direcionada ao serviço WhatsApp e o envio depende da ação do usuário. O código observado não envia a mensagem automaticamente em segundo plano. Os contratos, papéis de controlador/operador, subprocessadores, locais de armazenamento e eventuais transferências internacionais desses prestadores não foram verificados nesta página; a VilaHair deve manter essa informação atualizada e disponibilizá-la mediante solicitação.</p>
+
+      <h3>6. Acesso e segurança</h3>
+      <p>O banco Supabase consultado tem Row Level Security habilitada nas tabelas examinadas. As políticas limitam diversas consultas ao titular ou à equipe; operações administrativas exigem autenticação multifator AAL2 em políticas e funções verificadas. Edge Functions de criação de contas, alteração de e-mail, redefinição de senha e exclusão de dependente exigem JWT e aplicam verificações de sessão/papel conforme cada fluxo.</p>
+      <p>Esses controles reduzem riscos, mas não eliminam a possibilidade de incidente. A página não afirma segurança absoluta nem que todas as configurações de fornecedores, dispositivos, backups e procedimentos organizacionais tenham sido auditadas.</p>
+
+      <h3>7. Retenção, correção e exclusão</h3>
+      <p>O sistema não contém uma tabela ou rotina geral que estabeleça prazos de retenção e descarte para perfis, agendamentos, pagamentos, logs e cópias de segurança. Por isso, não é possível informar aqui um prazo fixo confiável. A VilaHair deve definir e aplicar prazos por categoria e finalidade, inclusive critérios para obrigações legais e defesa de direitos.</p>
+      <p>O cadastro permite atualizar nome, WhatsApp e data de nascimento. Dependentes podem ser excluídos pelo titular; tecnicamente, a operação grava uma data de exclusão e pode cancelar ou ajustar agendamentos futuros associados, preservando dados históricos. O sistema não oferece, no momento, um comando de autoatendimento para excluir a conta principal nem exportar todos os dados.</p>
+
+      <h3>8. Seus direitos e como solicitar</h3>
+      <p>Você pode solicitar confirmação do tratamento, acesso, correção, informação sobre compartilhamentos, revisão de informações e demais direitos previstos na legislação aplicável, inclusive revogação do consentimento opcional de marketing e análise de eliminação quando cabível. Alguns dados podem precisar ser mantidos por obrigação legal ou para exercício regular de direitos; a resposta deve explicar o resultado e os limites aplicáveis.</p>
+      <p>Use o canal oficial de atendimento da barbearia que você já utiliza e identifique-se como titular (ou responsável pelo dependente). Peça encaminhamento ao responsável por privacidade. O botão “Copiar modelo de solicitação”, disponível em “Meu cadastro”, apenas copia um texto para você enviar; não transmite o pedido nem cria protocolo automaticamente. A VilaHair deve confirmar um canal formal de privacidade e o procedimento de atendimento antes de considerar essa informação completa.</p>
+
+      <h3>9. Dados de dependentes e pessoas menores</h3>
+      <p>O cadastro permite que o titular informe nome e data de nascimento de dependentes, inclusive de pessoas menores de idade. O produto não verifica a idade nem a autoridade do responsável por meio de um fluxo específico. O responsável deve fornecer apenas os dados necessários ao agendamento e atendimento. A VilaHair deve avaliar e documentar salvaguardas apropriadas ao atendimento de crianças e adolescentes.</p>
+
+      <h3>10. Alterações deste aviso</h3>
+      <p>O texto curto apresentado na coleta de consentimento possui uma versão técnica registrada pelo sistema. O ledger guarda a versão, o texto efetivamente enviado à RPC, sua impressão SHA-256 e a data/hora da decisão. Como o site ainda não foi implantado, esta será a versão inicial do aviso e dos textos de consentimento: <code>1.0</code>. Esta página detalhada não é automaticamente arquivada no ledger com cada alteração; a VilaHair deve revisar este aviso e atualizar a versão dos textos de consentimento quando mudar finalidades ou práticas. No momento da consulta técnica ao Supabase, o ledger não continha registros; portanto, a existência da estrutura está confirmada, mas não há evidência de registros de consentimento anteriores nessa tabela.</p>
+
+      <div class="privacy-meta">
+        <p><strong>Versão inicial do aviso e do texto curto de consentimento:</strong> 1.0.</p>
+        <p><strong>Última revisão deste conteúdo:</strong> 31/12/2026.</p>
+        <p class="muted">Este aviso descreve funcionalidades técnicas verificadas no código e no projeto Supabase. Não substitui a validação do controlador, do responsável por privacidade e de assessoria jurídica. Informações de identidade empresarial, bases legais por finalidade, retenção, contratos e canais formais precisam ser confirmadas pela VilaHair.</p>
+      </div>
+    </article>
+  </main>
+</body>
+</html>
