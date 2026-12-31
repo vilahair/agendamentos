@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="description" content="Aviso de privacidade do sistema de agendamentos VilaHair Barbearia: dados tratados, finalidades, consentimento e direitos dos titulares." />
+  <title>Aviso de Privacidade — VilaHair Barbearia</title>
+  <link rel="icon" type="image/png" href="./assets/logo-vilahair.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <style>
+    .privacy-page { max-width:1120px; }
+    .privacy-topbar { border-top:2px solid var(--accent); }
+    .privacy-brand-copy h1 { font-size:1.15rem; letter-spacing:.4px; }
+    .privacy-brand-copy p { color:var(--text-muted); font-size:.82rem; }
+    .privacy-back { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; padding-inline:14px; text-decoration:none; }
+    .privacy-hero { position:relative; overflow:hidden; padding:clamp(20px,4vw,36px); border:1px solid rgba(212,175,55,.35); border-top:3px solid var(--accent); background:linear-gradient(145deg, rgba(212,175,55,.09), var(--bg-card) 42%); }
+    .privacy-hero::after { content:""; position:absolute; width:180px; height:180px; right:-70px; top:-90px; border:1px solid rgba(212,175,55,.15); border-radius:50%; box-shadow:0 0 0 20px rgba(212,175,55,.025),0 0 0 42px rgba(212,175,55,.02); pointer-events:none; }
+    .privacy-eyebrow { display:inline-flex; align-items:center; gap:7px; margin-bottom:10px; color:var(--accent); font-size:.73rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .privacy-eyebrow::before { content:""; width:18px; height:1px; background:currentColor; }
+    .privacy-hero h2 { position:relative; z-index:1; display:block; max-width:720px; margin:0 0 8px; font-size:clamp(1.35rem,2.6vw,1.8rem); line-height:1.2; }
+    .privacy-hero > p { position:relative; z-index:1; max-width:760px; color:var(--text-muted); line-height:1.65; }
+    .privacy-meta-strip { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+    .privacy-meta-strip span { display:inline-flex; align-items:center; min-height:28px; padding:4px 9px; border:1px solid var(--border); border-radius:999px; background:var(--bg-elevated); color:var(--text-muted); font-size:.74rem; }
+    .privacy-meta-strip strong { color:var(--text-main); margin-left:4px; }
+    .privacy-layout { display:grid; grid-template-columns:minmax(0,1fr) 250px; gap:14px; align-items:start; }
+    .privacy-card { min-width:0; }
+    .privacy-card h3 { display:flex; align-items:center; gap:10px; margin-top:26px; padding-top:16px; border-top:1px solid var(--border); font-size:1rem; scroll-margin-top:18px; }
+    .privacy-card h3::before { content:""; width:4px; height:18px; flex:0 0 4px; border-radius:4px; background:var(--accent); }
+    .privacy-card p, .privacy-card li { line-height:1.68; }
+    .privacy-card ul { padding-left:22px; margin:8px 0 0; }
+    .privacy-card li + li { margin-top:7px; }
+    .privacy-card li::marker { color:var(--accent); }
+    .privacy-meta { margin-top:24px; padding-top:14px; border-top:1px solid var(--border); }
+    .privacy-callout { padding:14px 16px; border:1px solid rgba(212,175,55,.35); border-left:3px solid var(--accent); border-radius:10px; background:var(--bg-elevated); }
+    .privacy-card a { color:var(--accent); }
+    .privacy-glossary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; }
+    .privacy-glossary > div { padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--bg-elevated); }
+    .privacy-glossary dt { margin-bottom:4px; color:var(--text-main); font-weight:700; }
+    .privacy-glossary dd { color:var(--text-muted); font-size:.84rem; line-height:1.55; }
+    .privacy-side { position:sticky; top:16px; }
+    .privacy-side h2 { display:block; margin-bottom:6px; font-size:.92rem; }
+    .privacy-side p { margin-bottom:10px; }
+    .privacy-side a { display:flex; align-items:center; gap:8px; min-height:40px; padding:8px 10px; border-radius:8px; color:var(--text-muted); text-decoration:none; font-size:.82rem; }
+    .privacy-side a:hover, .privacy-side a:focus-visible { background:var(--accent-soft); color:var(--accent); }
+    .privacy-side-note { margin-top:10px; padding-top:10px; border-top:1px solid var(--border); }
+    @media (max-width:900px) {
+      .privacy-layout { grid-template-columns:minmax(0,1fr); }
+      .privacy-side { position:static; order:-1; }
+      .privacy-side nav { display:flex; flex-wrap:wrap; gap:4px; }
+      .privacy-side nav a { flex:1 1 145px; }
+    }
+    @media (max-width:600px) {
+      .privacy-page { padding-inline:12px; }
+      .privacy-topbar { gap:10px; padding:12px 14px; }
+      .privacy-topbar .controls { width:100%; margin:0; justify-content:flex-start; }
+      .privacy-back { width:100%; }
+      .privacy-hero { padding:20px 16px; }
+      .privacy-glossary { grid-template-columns:minmax(0,1fr); }
+      .privacy-card { padding:16px; }
+      .privacy-side nav a { flex:1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container privacy-page">
+    <header class="topbar privacy-topbar">
+      <div class="brand">
+        <img src="./assets/logo-vilahair.png" alt="Logo VilaHair Barbearia" />
+        <div class="privacy-brand-copy"><h1>VilaHair Barbearia</h1><p>Privacidade e dados pessoais</p></div>
+      </div>
+      <div class="controls"><a class="ghost privacy-back" href="./" aria-label="Voltar para o site VilaHair"><span aria-hidden="true">←</span> Voltar ao site</a></div>
+    </header>
+
+    <section class="card privacy-hero" aria-labelledby="privacyTitle">
+      <span class="privacy-eyebrow">VilaHair · Privacidade</span>
+      <h2 id="privacyTitle">Como cuidamos dos seus dados</h2>
+      <p>Quando você usa o sistema da VilaHair para criar uma conta, marcar um horário ou cadastrar um dependente, precisamos de algumas informações para organizar o atendimento. Esta página explica, em linguagem direta, quais dados são usados, para quê e como pedir ajuda ou exercer seus direitos.</p>
+      <div class="privacy-meta-strip" aria-label="Informações desta página"><span>Versão<strong>1.0</strong></span><span>Revisão<strong>31/12/2026</strong></span></div>
+    </section>
+
+    <div class="privacy-layout">
+      <article class="card privacy-card">
+        <p class="privacy-callout"><strong>Sobre quem responde por esses dados:</strong> o serviço é apresentado como VilaHair Barbearia. A razão social, o CNPJ, o endereço e um contato específico de privacidade ainda não estão informados nesta página. Até esses dados serem confirmados, fale com a barbearia pelo canal de atendimento que você já utiliza e peça encaminhamento ao responsável por privacidade.</p>
+
+        <h3 id="informacoes">Quais informações usamos</h3>
+        <ul>
+          <li><strong>Para sua conta:</strong> nome, e-mail e dados necessários para entrar no sistema.</li>
+          <li><strong>Para seu cadastro e contato:</strong> WhatsApp/telefone e data de nascimento.</li>
+          <li><strong>Se você cadastrar um dependente:</strong> nome e data de nascimento da pessoa.</li>
+          <li><strong>Para organizar o atendimento:</strong> horário marcado, serviço escolhido, profissional, valores e situação do atendimento.</li>
+          <li><strong>Para planos mensais:</strong> plano escolhido, serviços incluídos, uso das franquias, vencimentos e situação das cobranças.</li>
+          <li><strong>Para segurança e registro:</strong> informações sobre ações feitas na conta ou pela equipe e sobre escolhas de consentimento.</li>
+        </ul>
+        <p>O sistema de acesso processa sua senha para permitir a autenticação. Ela não aparece para a equipe nas telas de cadastro. Em alguns casos, a equipe pode iniciar uma redefinição de senha; a pessoa será orientada a criar uma nova senha no próximo acesso.</p>
+
+        <h3 id="uso">Como usamos essas informações</h3>
+        <p>Usamos os dados para manter sua conta, mostrar horários disponíveis, marcar e administrar atendimentos, cuidar dos dependentes cadastrados, organizar planos e cobranças e proteger o funcionamento do sistema. A equipe autorizada pode consultar as informações necessárias às suas tarefas.</p>
+        <p>Mensagens de aniversário e promoções pelo WhatsApp são opcionais e têm uma escolha separada no cadastro. Se você não aceitar ou retirar essa escolha, isso não apaga sua conta; mensagens necessárias para tratar de um atendimento ainda podem ser enviadas.</p>
+
+        <h3 id="escolha">Sobre sua escolha e o uso dos dados</h3>
+        <p>No cadastro, o sistema apresenta um aceite para os usos ligados à conta, ao agendamento e ao atendimento, e uma escolha separada e opcional para marketing. O sistema guarda a versão e o texto apresentado, sua escolha e a data/hora do registro.</p>
+        <p>A VilaHair ainda precisa definir e documentar qual fundamento legal se aplica a cada uso dos dados. Por isso, este aviso não diz que o consentimento é o único motivo para todos os tratamentos.</p>
+
+        <h3 id="servicos">Serviços que ajudam o sistema a funcionar</h3>
+        <p>O site usa serviços técnicos para funcionar:</p>
+        <ul>
+          <li><strong>Supabase:</strong> cuida do acesso à conta, do banco de dados e de funções usadas pelo sistema;</li>
+          <li><strong>GitHub Pages:</strong> hospeda os arquivos do site;</li>
+          <li><strong>jsDelivr:</strong> entrega uma biblioteca de software usada pelo site;</li>
+          <li><strong>WhatsApp:</strong> pode abrir uma conversa com uma mensagem já preenchida.</li>
+        </ul>
+        <p>Quando um link do WhatsApp é aberto, você decide se envia a mensagem; o sistema não a envia sozinho em segundo plano. Os contratos, os locais de armazenamento e os possíveis prestadores adicionais desses serviços ainda precisam ser confirmados pela VilaHair. Se você quiser detalhes atualizados sobre esses fornecedores ou sobre transferências internacionais, peça essa informação pelo atendimento da barbearia.</p>
+
+        <h3 id="acesso">Como protegemos o acesso</h3>
+        <p>O sistema aplica controles para que cada pessoa veja ou altere informações conforme sua conta e sua função. Por exemplo, clientes consultam seus próprios dados, e ações administrativas sensíveis pedem uma verificação adicional de identidade. Essas medidas ajudam a reduzir riscos, mas nenhum serviço conectado à internet pode garantir risco zero.</p>
+
+        <h3 id="guarda">Atualização, exclusão e tempo de guarda</h3>
+        <p>Você pode atualizar seu nome, WhatsApp e data de nascimento na área “Meu cadastro”. Também pode excluir um dependente cadastrado. Nesse caso, o sistema marca o perfil como excluído e pode cancelar ou ajustar agendamentos futuros relacionados; informações que já fazem parte do histórico podem continuar guardadas.</p>
+        <p>Ainda não há um prazo geral definido e publicado para guardar ou apagar perfis, agendamentos, cobranças, registros de segurança e cópias de segurança. Por isso, não seria correto prometer um prazo específico agora. A VilaHair precisa definir esses prazos considerando a finalidade de cada informação e eventuais obrigações legais.</p>
+        <p>No momento, o sistema não oferece um botão para excluir a conta principal nem para baixar, de uma só vez, todos os dados da conta. Você pode solicitar ajuda pelo canal de atendimento para que seu pedido seja encaminhado e analisado.</p>
+
+        <h3 id="direitos">Seus direitos e como falar com a VilaHair</h3>
+        <p>Você pode pedir confirmação sobre o uso dos seus dados, acesso, correção, informações sobre compartilhamento, retirada do consentimento opcional de marketing e análise de exclusão quando aplicável. Algumas informações podem precisar ser mantidas por obrigação legal ou para tratar de direitos; se isso se aplicar ao seu pedido, a resposta deve explicar o motivo.</p>
+        <p>Use o canal de atendimento da barbearia que você já conhece e peça encaminhamento ao responsável por privacidade. Na área “Meu cadastro”, o botão “Copiar modelo de solicitação” apenas copia um texto para você enviar; ele não envia o pedido nem gera protocolo automaticamente. O sistema ainda não informa um e-mail, telefone ou nome específico para esse atendimento.</p>
+
+        <h3 id="dependentes">Informações de dependentes</h3>
+        <p>O titular da conta pode cadastrar nome e data de nascimento de dependentes, inclusive menores de idade, para organizar atendimentos. O sistema não tem uma etapa própria para confirmar idade ou vínculo de responsabilidade. Se você cadastrar outra pessoa, informe apenas os dados necessários ao atendimento e, quando for menor, aja como responsável por ela. A VilaHair ainda precisa definir proteções específicas para esse tipo de cadastro.</p>
+
+        <h3 id="termos">Como entender alguns termos</h3>
+        <dl class="privacy-glossary">
+          <div><dt>Consentimento</dt><dd>Uma escolha sua, registrada para uma finalidade indicada. No sistema, a opção de marketing fica separada do uso necessário para conta e atendimento.</dd></div>
+          <div><dt>Acesso restrito</dt><dd>Regras que limitam o que cada conta pode consultar ou alterar, de acordo com a pessoa e sua função.</dd></div>
+          <div><dt>Verificação adicional</dt><dd>Uma segunda confirmação de identidade exigida para algumas ações administrativas. Ela reduz o risco de alguém agir apenas com uma senha.</dd></div>
+          <div><dt>Registro de consentimento</dt><dd>Um comprovante eletrônico que guarda a versão e o texto apresentados, sua escolha e quando ela foi registrada.</dd></div>
+          <div><dt>Exclusão lógica</dt><dd>O perfil deixa de ser usado como ativo, mas uma marca de exclusão é mantida e informações ligadas ao histórico podem continuar guardadas.</dd></div>
+          <div><dt>Transferência internacional</dt><dd>Quando dados podem ser armazenados ou acessados a partir de outro país por um prestador. Os detalhes contratuais dos prestadores ainda precisam ser confirmados pela VilaHair.</dd></div>
+        </dl>
+
+        <h3 id="atualizacoes">Atualizações deste aviso</h3>
+        <p>Esta é a primeira versão, identificada como <strong>1.0</strong>. Se as formas de uso dos dados mudarem, a VilaHair deve revisar este texto e atualizar também o aviso apresentado no cadastro. O sistema registra qual versão e qual texto curto foram associados à escolha.</p>
+
+        <div class="privacy-meta">
+          <p><strong>Versão:</strong> 1.0 (primeira versão).</p>
+          <p><strong>Data da revisão do texto:</strong> 31/12/2026.</p>
+          <p class="muted">Ainda precisam ser confirmados pela VilaHair: identificação jurídica e contato formal; fundamentos legais por finalidade; prazos de guarda e descarte; contratos, locais de tratamento e prestadores adicionais. Este aviso explica o que o sistema faz, mas não substitui a validação dessas informações pela empresa.</p>
+        </div>
+      </article>
+
+      <aside class="card privacy-side" aria-label="Navegação nesta página">
+        <h2>Nesta página</h2>
+        <p class="muted">Acesse uma seção diretamente.</p>
+        <nav aria-label="Seções do aviso">
+          <a href="#informacoes">01 · Informações usadas</a>
+          <a href="#uso">02 · Como usamos</a>
+          <a href="#escolha">03 · Suas escolhas</a>
+          <a href="#servicos">04 · Serviços técnicos</a>
+          <a href="#acesso">05 · Proteção de acesso</a>
+          <a href="#guarda">06 · Atualização e guarda</a>
+          <a href="#direitos">07 · Seus direitos</a>
+          <a href="#dependentes">08 · Dependentes</a>
+          <a href="#termos">09 · Glossário</a>
+          <a href="#atualizacoes">10 · Atualizações</a>
+        </nav>
+        <p class="privacy-side-note muted">Se precisar, use “Voltar ao site” para retornar ao portal.</p>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
